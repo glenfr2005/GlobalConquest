@@ -25,7 +25,7 @@ public static class Theme
     public static readonly Color Muted = new Color(138, 151, 168);
     public static readonly Color Accent = new Color(240, 216, 74);     // Execute!, shortcut letters
     public static readonly Color MenuSelect = new Color(184, 74, 18);  // main-menu highlight
-    public static readonly Color MenuCard = new Color(16, 19, 25, 235);
+    public static readonly Color MenuCard = new Color(16, 19, 25) * 0.92f;   // premultiplied
 
     // Team colours, the same as the map art (art-src/make_art.py FACTIONS)
     public static readonly Color Amber = new Color(240, 222, 40);
@@ -128,8 +128,14 @@ public static class Theme
             main.BorderThickness = new Thickness(1);
             main.Padding = new Thickness(14, 14, 14, 14);
             main.MinWidth = 360;
-            main.LabelStyle = label(drop.LabelStyle, Heading(28), Text);
-            main.LabelStyle.Padding = new Thickness(18, 8, 18, 8);
+            main.LabelStyle = label(drop.LabelStyle, Heading(26), Text);
+            // each row reads as its own button: faint fill, outline, gap between rows
+            main.LabelStyle.Padding = new Thickness(18, 10, 18, 8);
+            main.LabelStyle.Margin = new Thickness(0, 5, 0, 5);
+            main.LabelStyle.Background = new SolidBrush(Color.White * 0.06f);   // premultiplied: faint white
+            main.LabelStyle.Border = new SolidBrush(new Color(96, 106, 122));
+            main.LabelStyle.BorderThickness = new Thickness(1);
+            main.LabelStyle.MinWidth = 330;   // every button the same width
             main.SpecialCharColor = Accent;
             main.SelectionHoverBackground = new SolidBrush(MenuSelect);
             main.SelectionBackground = new SolidBrush(MenuSelect);

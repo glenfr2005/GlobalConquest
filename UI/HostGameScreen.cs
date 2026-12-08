@@ -78,6 +78,9 @@ public class HostGameScreen
     Label resourcesLabel = new Label();
     ComboView resourcesComboView = new ComboView();
     MainGameScreen mainGameScreen;
+    // Visual only: the setup card and the combined map-size label (see show())
+    VerticalStackPanel? card;
+    Label mapSizeLabel = new Label();
 
 
     public HostGameScreen(PlayGameMenu playGameMenu, Game game, Grid grid)
@@ -115,12 +118,12 @@ public class HostGameScreen
         hostSettingsLabel.Id = "hostSettingsLabel";
         hostSettingsLabel.Text = "Host and Game Settings";
 
-        standaloneServerLabel.Text = "Standalone Server";
+        standaloneServerLabel.Text = "Standalone server";
         standaloneServerCheckButton.IsChecked = false;
         standaloneServerCheckButton.VerticalAlignment = VerticalAlignment.Center;
 
         portLabel.Id = "portLabel";
-        portLabel.Text = "port:";
+        portLabel.Text = "Port";
         portLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
 
         portTextBox.Id = "portTextBox";
@@ -130,7 +133,7 @@ public class HostGameScreen
         portTextBox.BorderThickness = new Thickness(2);
 
         humanPlayersLabel.Id = "humanPlayersLabel";
-        humanPlayersLabel.Text = "human players:";
+        humanPlayersLabel.Text = "Human players";
         humanPlayersLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
 
         humanPlayersTextBox.Id = "humanPlayersTextBox";
@@ -147,7 +150,7 @@ public class HostGameScreen
         gcImage.Renderable = textureRegion;
 
         mapHeightLabel.Id = "mapHeightLabel";
-        mapHeightLabel.Text = "height:";
+        mapHeightLabel.Text = "Map height";
         //mapHeightLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         mapHeightTextBox.Id = "mapHeightTextBox";
         mapHeightTextBox.Text = "25";
@@ -156,7 +159,7 @@ public class HostGameScreen
         mapHeightTextBox.BorderThickness = new Thickness(2);
 
         mapWidthLabel.Id = "mapWidthLabel";
-        mapWidthLabel.Text = "width:";
+        mapWidthLabel.Text = "Map width";
         mapWidthLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         mapWidthTextBox.Id = "mapWidthTextBox";
         mapWidthTextBox.Text = "25";
@@ -165,7 +168,7 @@ public class HostGameScreen
         mapWidthTextBox.BorderThickness = new Thickness(2);
 
         numberOfIslandsLabel.Id = "numberOfIslandsLabel";
-        numberOfIslandsLabel.Text = "islands (1-5):";
+        numberOfIslandsLabel.Text = "Islands";
         numberOfIslandsLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         numberOfIslandsTextBox.Id = "numberOfIslandsTextBox";
         numberOfIslandsTextBox.Text = "1";
@@ -174,7 +177,7 @@ public class HostGameScreen
         numberOfIslandsTextBox.BorderThickness = new Thickness(2);
 
         numberOfBurbsLabel.Id = "numberOfBurbsLabel";
-        numberOfBurbsLabel.Text = "desired # burbs:";
+        numberOfBurbsLabel.Text = "Towns and cities";
         numberOfBurbsLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         numberOfBurbsTextBox.Id = "numberOfBurbsTextBox";
         numberOfBurbsTextBox.Text = "99";
@@ -183,7 +186,7 @@ public class HostGameScreen
         numberOfBurbsTextBox.BorderThickness = new Thickness(2);
 
         startingMoneyLabel.Id = "startingMoneyLabel";
-        startingMoneyLabel.Text = "money:";
+        startingMoneyLabel.Text = "Starting money";
         startingMoneyLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         startingMoneyTextBox.Id = "startingMoneyTextBox";
         startingMoneyTextBox.Text = "50";
@@ -192,7 +195,7 @@ public class HostGameScreen
         startingMoneyTextBox.BorderThickness = new Thickness(2);
 
         numberOfTurnsLabel.Id = "numberOfTurnsLabel";
-        numberOfTurnsLabel.Text = "turns:";
+        numberOfTurnsLabel.Text = "Turns";
         numberOfTurnsLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         numberOfTurnsTextBox.Id = "numberOfTurnsTextBox";
         numberOfTurnsTextBox.Text = "-1";
@@ -201,7 +204,7 @@ public class HostGameScreen
         numberOfTurnsTextBox.BorderThickness = new Thickness(2);
 
         visibilityLabel.Id = "visibilityLabel";
-        visibilityLabel.Text = "visibility:";
+        visibilityLabel.Text = "Visibility";
         visibilityLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         visibilityComboView.Id = "visibilityComboView";
         visibilityComboView.Border = new SolidBrush("#808000FF");
@@ -225,14 +228,14 @@ public class HostGameScreen
         visibilityComboView.SelectedIndex = 0;
 
         executionLabel.Id = "executionLabel";
-        executionLabel.Text = "execution:";
+        executionLabel.Text = "Execution";
         executionLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         executionComboView.Id = "executionComboView";
         executionComboView.Border = new SolidBrush("#808000FF");
         executionComboView.BorderThickness = new Thickness(2);
 
         scoringOptionLabel.Id = "scoringOptionLabel";
-        scoringOptionLabel.Text = "Scoring:";
+        scoringOptionLabel.Text = "Scoring";
         scoringOptionLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         scoringOptionComboView.Id = "scoringOptionComboView";
         scoringOptionComboView.Border = new SolidBrush("#808000FF");
@@ -268,7 +271,7 @@ public class HostGameScreen
         scoringOptionComboView.Widgets.Add(headCountScoringLabel);
         scoringOptionComboView.SelectedIndex = 0;
 
-        timedSecondsLabel.Text = "Seconds*";
+        timedSecondsLabel.Text = "Seconds";
         timedSecondsTextBox.Text = "60";
         timedSecondsTextBox.Width = 50;
 
@@ -276,12 +279,12 @@ public class HostGameScreen
         nativesCheckButton.IsChecked = true;
         nativesCheckButton.VerticalAlignment = VerticalAlignment.Center;
 
-        canLoseComCenLabel.Text = "Can Lose Command Center?";
+        canLoseComCenLabel.Text = "Can lose command center";
         canLoseComCenCheckButton.IsChecked = false;
         canLoseComCenCheckButton.VerticalAlignment = VerticalAlignment.Center;
 
         unitsLabel.Id = "unitsLabel";
-        unitsLabel.Text = "units:";
+        unitsLabel.Text = "Units";
         unitsLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         unitsComboView.Id = "unitsComboView";
         unitsComboView.Border = new SolidBrush("#808000FF");
@@ -296,7 +299,7 @@ public class HostGameScreen
         unitsComboView.SelectedIndex = 0;
 
         resourcesLabel.Id = "resourcesLabel";
-        resourcesLabel.Text = "resources:";
+        resourcesLabel.Text = "Resources";
         resourcesComboView.Id = "resourcesComboView";
         resourcesComboView.Border = new SolidBrush("#808000FF");
         resourcesComboView.BorderThickness = new Thickness(2);
@@ -318,45 +321,84 @@ public class HostGameScreen
     public void show()
     {
         VerticalStackPanel verticalStackPanel = (VerticalStackPanel)grid.Widgets[0];
+        // Visual only: a smaller logo and one card with the same fields, grouped and hinted.
+        gcImage.Width = 420;
+        gcImage.Height = 130;
+        gcImage.HorizontalAlignment = HorizontalAlignment.Center;
         verticalStackPanel.Widgets.Add(gcImage);
         gcImage.Visible = true;
 
-        var hostSettingsPanel = new Panel();
-        hostSettingsPanel.Width = 375;
-        hostSettingsPanel.MaxWidth = 375;
-        verticalStackPanel.Widgets.Add(hostSettingsPanel);
-        hostSettingsPanel.Widgets.Add(hostSettingsLabel);
+        const int column = 384;
+        styleFields();
+        card = FormKit.Card(860);
+
+        var header = new Panel { Width = 2 * column + 40 };
+        hostSettingsLabel.RemoveFromParent();
         hostSettingsLabel.Visible = true;
-        hostSettingsLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        hostSettingsLabel.HorizontalAlignment = HorizontalAlignment.Left;
+        header.Widgets.Add(FormKit.Title(hostSettingsLabel, "HOST A GAME"));
+        Label headerHint = FormKit.Hint("Defaults are ready to play. Change anything, then continue.");
+        headerHint.HorizontalAlignment = HorizontalAlignment.Right;
+        headerHint.VerticalAlignment = VerticalAlignment.Center;
+        header.Widgets.Add(headerHint);
+        card.Widgets.Add(header);
 
-        addPanelRow(verticalStackPanel, standaloneServerLabel, standaloneServerCheckButton);
-        addPanelRow(verticalStackPanel, portLabel, portTextBox);
-        addPanelRow(verticalStackPanel, humanPlayersLabel, humanPlayersTextBox);
-        addPanelRow(verticalStackPanel, mapHeightLabel, mapHeightTextBox);
-        addPanelRow(verticalStackPanel, mapWidthLabel, mapWidthTextBox);
-        addPanelRow(verticalStackPanel, numberOfIslandsLabel, numberOfIslandsTextBox);
-        addPanelRow(verticalStackPanel, numberOfBurbsLabel, numberOfBurbsTextBox);
-        addPanelRow(verticalStackPanel, startingMoneyLabel, startingMoneyTextBox);
-        addPanelRow(verticalStackPanel, numberOfTurnsLabel, numberOfTurnsTextBox);
-        addPanelRow(verticalStackPanel, visibilityLabel, visibilityComboView);
-        addPanelRow(verticalStackPanel, executionLabel, executionComboView);
-        addPanelRow(verticalStackPanel, timedSecondsLabel, timedSecondsTextBox);
-        addPanelRow(verticalStackPanel, scoringOptionLabel, scoringOptionComboView);
-        addPanelRow(verticalStackPanel, unitsLabel, unitsComboView);
-        addPanelRow(verticalStackPanel, resourcesLabel, resourcesComboView);
-        addPanelRow(verticalStackPanel, nativesLabel, nativesCheckButton);
-        addPanelRow(verticalStackPanel, canLoseComCenLabel, canLoseComCenCheckButton);
+        var left = new VerticalStackPanel { Width = column };
+        left.Widgets.Add(FormKit.Section("CONNECTION"));
+        left.Widgets.Add(FormKit.Row(column, portLabel, portTextBox));
+        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(humanPlayersLabel, "1 to 4"), humanPlayersTextBox));
+        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(standaloneServerLabel, "Host only, don't play", below: true), standaloneServerCheckButton, 42));
+        left.Widgets.Add(FormKit.Section("MAP", 12));
+        mapSizeLabel.Text = "Width x height";
+        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(mapSizeLabel, "25 to 100 hexes"),
+            FormKit.Inline(mapWidthTextBox, new Label { Text = "×", TextColor = Theme.Muted }, mapHeightTextBox)));
+        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(numberOfIslandsLabel, "1 to 5"), numberOfIslandsTextBox));
+        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(numberOfBurbsLabel, "target, 0 to 99"), numberOfBurbsTextBox));
+        left.Widgets.Add(FormKit.Row(column, nativesLabel, nativesCheckButton));
+        // keep the width and height labels in the hide/show bookkeeping (their text names the field in error messages)
+        mapWidthLabel.RemoveFromParent();
+        mapHeightLabel.RemoveFromParent();
 
-        var buttonsPanel = new HorizontalStackPanel { Spacing = 8 };
-        verticalStackPanel.Widgets.Add(buttonsPanel);
-        buttonsPanel.Widgets.Add(okButton);
-        okButton.Visible = true;
-        buttonsPanel.Widgets.Add(cancelButton);
-        cancelButton.Visible = true;
+        var right = new VerticalStackPanel { Width = column };
+        right.Widgets.Add(FormKit.Section("RULES"));
+        right.Widgets.Add(FormKit.Row(column, FormKit.WithHint(startingMoneyLabel, "0 to 999"), startingMoneyTextBox));
+        right.Widgets.Add(FormKit.Row(column, FormKit.WithHint(numberOfTurnsLabel, "-1 = no limit"), numberOfTurnsTextBox));
+        right.Widgets.Add(FormKit.Row(column, visibilityLabel, visibilityComboView));
+        right.Widgets.Add(FormKit.Row(column, executionLabel, executionComboView));
+        right.Widgets.Add(FormKit.Row(column, FormKit.WithHint(timedSecondsLabel, "for Timed / Grace, 1 to 300"), timedSecondsTextBox));
+        right.Widgets.Add(FormKit.Row(column, scoringOptionLabel, scoringOptionComboView));
+        right.Widgets.Add(FormKit.Row(column, unitsLabel, unitsComboView));
+        right.Widgets.Add(FormKit.Row(column, resourcesLabel, resourcesComboView));
+        right.Widgets.Add(FormKit.Row(column, canLoseComCenLabel, canLoseComCenCheckButton));
+
+        var columns = new HorizontalStackPanel { Spacing = 40 };
+        columns.Widgets.Add(left);
+        columns.Widgets.Add(right);
+        card.Widgets.Add(columns);
+
+        card.Widgets.Add(FormKit.Divider(2 * column + 40));
+        FormKit.Button(cancelButton, "BACK", primary: false);
+        FormKit.Button(okButton, "CONTINUE", primary: true);
+        card.Widgets.Add(FormKit.Buttons(cancelButton, okButton));
+        verticalStackPanel.Widgets.Add(card);
 
         verticalStackPanel.AcceptsKeyboardFocus = true;
         verticalStackPanel.SetKeyboardFocus();
 
+    }
+
+    // Visual only: input boxes and pickers in the setup-card style.
+    private void styleFields()
+    {
+        foreach (TextBox textBox in new[] { portTextBox, humanPlayersTextBox, numberOfIslandsTextBox, numberOfBurbsTextBox,
+                                            startingMoneyTextBox, numberOfTurnsTextBox, timedSecondsTextBox })
+            FormKit.Input(textBox, 84);
+        FormKit.Input(mapWidthTextBox, 58);
+        FormKit.Input(mapHeightTextBox, 58);
+        foreach (ComboView combo in new[] { visibilityComboView, executionComboView, scoringOptionComboView,
+                                            unitsComboView, resourcesComboView })
+            FormKit.Select(combo, 190);
+        resourcesComboView.Width = 230;   // its choices are the longest
     }
 
     private void addPanelRow(VerticalStackPanel verticalStackPanel, Label label, Widget widget)
@@ -454,6 +496,9 @@ public class HostGameScreen
         unitsComboView.RemoveFromParent();
         resourcesLabel.RemoveFromParent();
         resourcesComboView.RemoveFromParent();
+        mapSizeLabel.RemoveFromParent();
+        card?.RemoveFromParent();   // visual: the setup card itself
+        card = null;
     }
 
     private void cancelButtonClicked(object? sender, EventArgs e)
