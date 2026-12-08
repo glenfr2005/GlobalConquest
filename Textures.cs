@@ -84,6 +84,15 @@ public class Textures
         textures[DIRECTION_NORTH] = northTabTexture;
         textures[DIRECTION_SOUTH] = southTabTexture;
 
+        // Visual only: tabs for the four diagonal suburbs too (cities, capitals and home bases have
+        // suburbs on all six sides; before, only north and south had a picture, so the others were blank).
+        foreach (string direction in new[] { DIRECTION_NORTH_EAST, DIRECTION_NORTH_WEST, DIRECTION_SOUTH_EAST, DIRECTION_SOUTH_WEST })
+        {
+            foreach (string variant in new[] { "white", "capital", "amber", "cyan", "magenta", "ocher" })
+                textures[direction + "-tab-" + variant] = game.Content.Load<Texture2D>(direction + "-tab-" + variant);
+            textures[direction] = textures[direction + "-tab-white"];
+        }
+
         Texture2D magentaTank = game.Content.Load<Texture2D>("magenta-tank-48x48");
         units["magenta-tank"] = magentaTank;
         Texture2D amberTank = game.Content.Load<Texture2D>("amber-tank-48x48");

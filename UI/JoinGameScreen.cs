@@ -198,8 +198,8 @@ public class JoinGameScreen
         FormKit.Input(hostIpTextBox, 200);
         FormKit.Input(portTextBox, 84);
         FormKit.Input(soundVolumeTextBox, 84);
-        FormKit.Select(fightingForceComboView, 160);
-        FormKit.Select(gameSpeedComboView, 140);
+        FormKit.Select(fightingForceComboView, 170);
+        FormKit.Select(gameSpeedComboView, 150);
         card = FormKit.Card(width + 52);
 
         joinGameLabel.RemoveFromParent();
@@ -208,16 +208,16 @@ public class JoinGameScreen
         card.Widgets.Add(FormKit.Title(joinGameLabel, "JOIN A GAME"));
 
         card.Widgets.Add(FormKit.Section("YOU"));
-        card.Widgets.Add(FormKit.Row(width, nameLabel, nameTextBox, 38));
+        card.Widgets.Add(FormKit.Row(width, nameLabel, nameTextBox));
         updateTeamImage();
-        card.Widgets.Add(FormKit.Row(width, fightingForceLabel, FormKit.Inline(teamImage, fightingForceComboView), 50));
+        card.Widgets.Add(FormKit.Row(width, fightingForceLabel, FormKit.Inline(teamImage, fightingForceComboView), 54));
         card.Widgets.Add(FormKit.Section("SERVER", 10));
-        card.Widgets.Add(FormKit.Row(width, hostIpLabel, hostIpTextBox, 38));
-        card.Widgets.Add(FormKit.Row(width, portLabel, portTextBox, 38));
-        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(observerOnlyLabel, "Watch without playing", below: true), observerOnlyCheckButton, 44));
+        card.Widgets.Add(FormKit.Row(width, hostIpLabel, hostIpTextBox));
+        card.Widgets.Add(FormKit.Row(width, portLabel, portTextBox));
+        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(observerOnlyLabel, "Watch without playing", below: true), observerOnlyCheckButton, 50));
         card.Widgets.Add(FormKit.Section("PLAY", 10));
-        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(gameSpeedLabel, "snail (slowest) to falcon (fastest)", below: true), gameSpeedComboView, 44));
-        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(soundVolumeLabel, "0 to 100"), soundVolumeTextBox, 38));
+        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(gameSpeedLabel, "snail (slowest) to falcon (fastest)", below: true), gameSpeedComboView, 50));
+        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(soundVolumeLabel, "0 to 100"), soundVolumeTextBox));
 
         card.Widgets.Add(FormKit.Divider(width));
         FormKit.Button(cancelButton, "BACK", primary: false);

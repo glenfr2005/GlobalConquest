@@ -43,7 +43,8 @@ RING_INNER = 18.1
 RING_STEPS = 24
 TRACK = (62, 64, 72)
 # Images that are new (no original in Content/ to match the size of).
-NEW_ASSETS = {"health-ring-sheet"}
+NEW_ASSETS = {"health-ring-sheet"} | {f"{d}-tab-{v}" for d in ("northEast", "northWest", "southEast", "southWest")
+                                      for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
 
 
 def ring_box(r):
@@ -418,14 +419,38 @@ def burb_metro(color):
     return img
 
 
-def tab(direction, color):
-    """Suburb/dock tab: small plate on the hex edge facing the parent burb."""
+# Which edge of a suburb's hex faces its parent burb, by the suburb's direction from the parent
+# (Map.DIRECTION_*). A suburb north of its parent touches it with its bottom edge, and so on.
+TAB_EDGE = {
+    "north": ((54, 72), (18, 72)),
+    "south": ((18, 0), (54, 0)),
+    "northEast": ((18, 72), (0, 36)),
+    "northWest": ((72, 36), (54, 72)),
+    "southEast": ((0, 36), (18, 0)),
+    "southWest": ((54, 0), (72, 36)),
+}
+TAB_DIRECTIONS = list(TAB_EDGE)
+
+
+def tab(direction, color, depth=10.0, trim=4.5):
+    """Suburb/dock tab: a band along the hex edge that faces the parent burb, so a city or home
+    base reads as one block with its suburbs. Works for all six neighbours."""
     img, d = _canvas()
-    if direction == "north":   # sits on the bottom edge (matches original placement)
-        pts = [(17, 72), (21, 59), (51, 59), (55, 72)]
-    else:
-        pts = [(17, 0), (21, 13), (51, 13), (55, 0)]
+    (x1, y1), (x2, y2) = TAB_EDGE[direction]
+    ex, ey = x2 - x1, y2 - y1
+    ln = math.hypot(ex, ey)
+    ux, uy = ex / ln, ey / ln
+    cx, cy = 36 - (x1 + x2) / 2, 36 - (y1 + y2) / 2        # toward the hex centre
+    nl = math.hypot(cx, cy)
+    nx, ny = cx / nl, cy / nl
+    a = (x1 + ux * trim, y1 + uy * trim)
+    b = (x2 - ux * trim, y2 - uy * trim)
+    pts = [a, b, (b[0] + nx * depth - ux * 3, b[1] + ny * depth - uy * 3),
+           (a[0] + nx * depth + ux * 3, a[1] + ny * depth + uy * 3)]
     d.polygon(P(*pts), fill=color + (255,), outline=INK, width=int(1.0 * SS))
+    # light inner line so the band reads as a raised step
+    hi = [(a[0] + nx * 2.2 + ux * 1.5, a[1] + ny * 2.2 + uy * 1.5), (b[0] + nx * 2.2 - ux * 1.5, b[1] + ny * 2.2 - uy * 1.5)]
+    d.line(P(*hi), fill=mix(color, (255, 255, 255), 0.45) + (255,), width=int(1.0 * SS))
     return img
 
 
@@ -655,14 +680,14 @@ def build(style, units=None):
         out[name] = down(fn(), (72, 72))
     for fac, col in FACTIONS.items():
         out[f"{fac}-metro-72x72"] = down(burb_metro(col), (72, 72))
-        for direction in ("north", "south"):
+        for direction in TAB_DIRECTIONS:
             out[f"{direction}-tab-{fac}"] = down(tab(direction, col), (72, 72))
         cap = fac.capitalize()
         out[f"{cap}HexagonOutline_72x72"] = down(outline(col), (72, 72))
         for unit, (kind, tr, dc) in UNIT_KINDS.items():
             out[f"{fac}-{unit}-48x48"] = unit_token(kind, col, units, tr, dc)
         out[f"{fac}-plane-black-30px"] = plane_sprite(col)
-    for direction in ("north", "south"):
+    for direction in TAB_DIRECTIONS:
         out[f"{direction}-tab-white"] = down(tab(direction, (236, 236, 236)), (72, 72))
         out[f"{direction}-tab-capital"] = down(tab(direction, (150, 36, 36)), (72, 72))
     out["YellowHexagonOutline_72x72"] = down(outline((255, 244, 120), 2.6), (72, 72))

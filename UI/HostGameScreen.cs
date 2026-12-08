@@ -349,7 +349,7 @@ public class HostGameScreen
         left.Widgets.Add(FormKit.Section("CONNECTION"));
         left.Widgets.Add(FormKit.Row(column, portLabel, portTextBox));
         left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(humanPlayersLabel, "1 to 4"), humanPlayersTextBox));
-        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(standaloneServerLabel, "Host only, don't play", below: true), standaloneServerCheckButton, 42));
+        left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(standaloneServerLabel, "Host only, don't play", below: true), standaloneServerCheckButton, 48));
         left.Widgets.Add(FormKit.Section("MAP", 12));
         mapSizeLabel.Text = "Width x height";
         left.Widgets.Add(FormKit.Row(column, FormKit.WithHint(mapSizeLabel, "25 to 100 hexes"),
@@ -369,6 +369,8 @@ public class HostGameScreen
         right.Widgets.Add(FormKit.Row(column, executionLabel, executionComboView));
         executionHint.RemoveFromParent();
         FormKit.HintStyle(executionHint);
+        executionHint.Width = column;
+        executionHint.Wrap = true;
         executionHint.Margin = new Thickness(0, -4, 0, 4);
         updateExecutionHint();
         right.Widgets.Add(executionHint);
@@ -406,12 +408,12 @@ public class HostGameScreen
         foreach (TextBox textBox in new[] { portTextBox, humanPlayersTextBox, numberOfIslandsTextBox, numberOfBurbsTextBox,
                                             startingMoneyTextBox, numberOfTurnsTextBox, timedSecondsTextBox })
             FormKit.Input(textBox, 84);
-        FormKit.Input(mapWidthTextBox, 58);
-        FormKit.Input(mapHeightTextBox, 58);
+        FormKit.Input(mapWidthTextBox, 62);
+        FormKit.Input(mapHeightTextBox, 62);
         foreach (ComboView combo in new[] { visibilityComboView, executionComboView, scoringOptionComboView,
                                             unitsComboView, resourcesComboView })
-            FormKit.Select(combo, 190);
-        resourcesComboView.Width = 230;   // its choices are the longest
+            FormKit.Select(combo, 200);
+        resourcesComboView.Width = 250;   // its choices are the longest
     }
 
     private void addPanelRow(VerticalStackPanel verticalStackPanel, Label label, Widget widget)

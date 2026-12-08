@@ -26,6 +26,10 @@ public static class FormKit
     static readonly Color InputBorder = new Color(74, 82, 96);
     static readonly Color SecondaryBorder = new Color(96, 106, 122);
 
+    // Text sizes on the setup screens (kept generous for readability)
+    public const int TitleSize = 30, SectionSize = 16, LabelSize = 18, HintSize = 14, FieldSize = 18, ButtonSize = 20;
+    public const int RowHeight = 40;
+
     public static VerticalStackPanel Card(int width)
     {
         return new VerticalStackPanel
@@ -43,7 +47,7 @@ public static class FormKit
     public static Label Title(Label label, string text)
     {
         label.Text = text;
-        if (Theme.Heading(26) != null) label.Font = Theme.Heading(26);
+        if (Theme.Heading(TitleSize) != null) label.Font = Theme.Heading(TitleSize);
         label.TextColor = Theme.Text;
         return label;
     }
@@ -51,14 +55,14 @@ public static class FormKit
     public static Label Section(string text, int topGap = 6)
     {
         var label = new Label { Text = text, TextColor = Theme.Accent, Margin = new Thickness(0, topGap, 0, 2) };
-        if (Theme.Heading(14) != null) label.Font = Theme.Heading(14);
+        if (Theme.Heading(SectionSize) != null) label.Font = Theme.Heading(SectionSize);
         return label;
     }
 
     public static Label Hint(string text)
     {
         var label = new Label { Text = text, TextColor = Theme.Muted };
-        if (Theme.Body(13) != null) label.Font = Theme.Body(13);
+        if (Theme.Body(HintSize) != null) label.Font = Theme.Body(HintSize);
         return label;
     }
 
@@ -69,6 +73,7 @@ public static class FormKit
         label.Visible = true;
         label.HorizontalAlignment = HorizontalAlignment.Left;
         label.VerticalAlignment = VerticalAlignment.Center;
+        if (Theme.Body(LabelSize) != null) label.Font = Theme.Body(LabelSize);
         Label h = Hint(hint);
         if (below)
         {
@@ -85,8 +90,10 @@ public static class FormKit
     }
 
     /// <summary>One row: label on the left, field on the right.</summary>
-    public static Panel Row(int width, Widget label, Widget field, int height = 34)
+    public static Panel Row(int width, Widget label, Widget field, int height = RowHeight)
     {
+        if (label is Label plain && Theme.Body(LabelSize) != null)
+            plain.Font = Theme.Body(LabelSize);
         var panel = new Panel { Width = width, Height = height };
         label.RemoveFromParent();
         field.RemoveFromParent();
@@ -123,6 +130,7 @@ public static class FormKit
         textBox.Border = new SolidBrush(InputBorder);
         textBox.BorderThickness = new Thickness(1);
         textBox.Padding = new Thickness(8, 3, 8, 3);
+        if (Theme.Body(FieldSize) != null) textBox.Font = Theme.Body(FieldSize);
     }
 
     public static void Select(ComboView combo, int width)
@@ -131,6 +139,42 @@ public static class FormKit
         combo.Background = new SolidBrush(SelectFill);
         combo.Border = new SolidBrush(InputBorder);
         combo.BorderThickness = new Thickness(1);
+        if (Theme.Body(FieldSize) != null)
+        {
+            foreach (Widget item in combo.Widgets)
+                if (item is Label choice)
+                    choice.Font = Theme.Body(FieldSize);
+            // The picker shows its current value on a private button inside Myra's ComboView;
+            // give that button's text the same size. Skipped quietly if Myra ever changes.
+            try
+            {
+                var field = typeof(ComboView).GetField("_button",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                if (field?.GetValue(combo) is ContentControl shown)
+                    setFont(shown.Content, Theme.Body(FieldSize)!);
+            }
+            catch (Exception ex)
+            {
+                Globals.Log("FormKit.Select(): " + ex.Message);
+            }
+        }
+    }
+
+    static void setFont(Widget? widget, FontStashSharp.SpriteFontBase font)
+    {
+        switch (widget)
+        {
+            case Label label:
+                label.Font = font;
+                break;
+            case ContentControl content:
+                setFont(content.Content, font);
+                break;
+            case Container container:
+                foreach (Widget child in container.Widgets)
+                    setFont(child, font);
+                break;
+        }
     }
 
     public static void Button(Button button, string text, bool primary)
@@ -146,7 +190,7 @@ public static class FormKit
             label.Border = null;
             label.BorderThickness = new Thickness(0);
             label.TextColor = Color.White;
-            if (Theme.Heading(18) != null) label.Font = Theme.Heading(18);
+            if (Theme.Heading(ButtonSize) != null) label.Font = Theme.Heading(ButtonSize);
         }
     }
 
@@ -209,7 +253,7 @@ public static class FormKit
     public static void HintStyle(Label label)
     {
         label.TextColor = Theme.Muted;
-        if (Theme.Body(13) != null) label.Font = Theme.Body(13);
+        if (Theme.Body(HintSize) != null) label.Font = Theme.Body(HintSize);
     }
 
     /// <summary>Thin line above the buttons.</summary>
