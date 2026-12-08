@@ -39,7 +39,7 @@ public class ConquestMenu
         conquestMenuLabel.Id = "conquestMenuLabel";
         conquestMenuLabel.Text = "Conquest!";
 
-        conquestVerticalMenu = new VerticalMenu();
+        conquestVerticalMenu = new VerticalMenu(Theme.MainMenuStyle); // visual: big title-screen menu
         conquestVerticalMenu.AcceptsKeyboardFocus = true;
         conquestVerticalMenu.Id = "conquestVerticalMenu";
         MenuItem playGameMenuItem = new MenuItem();
@@ -119,11 +119,9 @@ public class ConquestMenu
         verticalStackPanel.Widgets.Add(gcImage);
         gcImage.Visible = true;
 
-        verticalStackPanel.Widgets.Add(conquestMenuLabel);
-
+        // Visual only: the new logo replaces the "Conquest!" caption on the title screen.
         verticalStackPanel.Widgets.Add(conquestVerticalMenu);
-
-        conquestMenuLabel.Visible = true;
+        conquestVerticalMenu.HorizontalAlignment = HorizontalAlignment.Center;
         conquestVerticalMenu.Visible = true;
 
         conquestVerticalMenu.SetKeyboardFocus();

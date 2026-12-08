@@ -38,13 +38,13 @@ public class MainGameMenu
         this.mainGameScreen = mainGameScreen;
         horizontalMenu.Id = "MainGameMenu.horizontalMenu";
         executeMenuItem.Id = "MainGameMenu.horizontalMenu.executeMenuItem";
-        executeMenuItem.Color = Color.Yellow;
+        executeMenuItem.Color = Theme.Accent;   // visual: theme colours
         destinationsMenuItem.Id = "MainGameMenu.horizontalMenu.destinationsMenuItem";
-        destinationsMenuItem.Color = Color.Yellow;
+        destinationsMenuItem.Color = Theme.TextSoft;
         airplanesMenuItem.Id = "MainGameMenu.horizontalMenu.airplanesMenuItem";
-        airplanesMenuItem.Color = Color.Yellow;
+        airplanesMenuItem.Color = Theme.TextSoft;
         treatiesMenuItem.Id = "MainGameMenu.horizontalMenu.treatiesMenuItem";
-        treatiesMenuItem.Color = Color.Yellow;
+        treatiesMenuItem.Color = Theme.TextSoft;
 
         GameControlActionMapper actionMapper = mainGameScreen.gcGame.GameControl.GameControlActionMapper;
         actionMapper.registerControlMethod(executeMenuItem.Id, this, "executeMenuItemSelected");

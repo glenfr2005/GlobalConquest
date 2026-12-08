@@ -186,6 +186,9 @@ public class GlobalConquestGame : Game
     protected override void LoadContent()
     {
         textures.LoadContent(this);
+        // Visual only: fonts and colours for every menu and panel (must precede widget creation).
+        MyraEnvironment.Game = this;
+        GlobalConquest.UI.Theme.Apply();
         var grid = new Grid
         {
             RowSpacing = 8,
@@ -237,12 +240,15 @@ public class GlobalConquestGame : Game
         MyraEnvironment.Game = this;
         Desktop = new Desktop();
 
+        // Visual only: the first cell fills the window so the title screens can sit centred left-to-right.
+        grid.ColumnsProportions.Add(new Proportion(ProportionType.Fill));
         grid.ColumnsProportions.Add(new Proportion(ProportionType.Auto));
-        grid.ColumnsProportions.Add(new Proportion(ProportionType.Auto));
-        grid.RowsProportions.Add(new Proportion(ProportionType.Auto));
+        grid.RowsProportions.Add(new Proportion(ProportionType.Fill));
         grid.RowsProportions.Add(new Proportion(ProportionType.Auto));
         Desktop.Root = grid;
         var verticalStackPanel = new VerticalStackPanel();
+        verticalStackPanel.HorizontalAlignment = HorizontalAlignment.Center;
+        verticalStackPanel.Padding = new Myra.Graphics2D.Thickness(0, 24, 0, 0);
         Grid.SetColumn(verticalStackPanel, 0);
         Grid.SetRow(verticalStackPanel, 0);
         grid.Widgets.Add(verticalStackPanel);
@@ -588,6 +594,10 @@ public class GlobalConquestGame : Game
                 MainGameScreen?.ShowContextMenu(lastSelectedHex, false);
             }
         }
+        // Visual only: painted backdrop behind the title screens (before a game is showing).
+        if (MainGameScreen == null || !MainGameScreen.IsVisible)
+            drawMenuBackdrop();
+
         if (Desktop != null)
             try
             {
@@ -1579,6 +1589,21 @@ public class GlobalConquestGame : Game
             selectedHexVector = findHexFromPixels(x, y);
         }
         return selectedHexVector;
+    }
+
+    private void drawMenuBackdrop()
+    {
+        if (Globals.spriteBatch == null || !textures.textures.ContainsKey("menu-backdrop"))
+            return;
+        Texture2D backdrop = textures.textures["menu-backdrop"];
+        Rectangle screen = GraphicsDevice.Viewport.Bounds;
+        // cover the window, keeping the picture's proportions (crop the overflow)
+        float scale = Math.Max((float)screen.Width / backdrop.Width, (float)screen.Height / backdrop.Height);
+        int w = (int)(backdrop.Width * scale), h = (int)(backdrop.Height * scale);
+        Rectangle destination = new Rectangle((screen.Width - w) / 2, (screen.Height - h) / 2, w, h);
+        Globals.spriteBatch.Begin(samplerState: SamplerState.LinearClamp);
+        Globals.spriteBatch.Draw(backdrop, destination, Color.White);
+        Globals.spriteBatch.End();
     }
 
     private void drawDetailsPanel()

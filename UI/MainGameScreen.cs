@@ -58,28 +58,32 @@ public class MainGameScreen
     {
         MainGameMenuPanel.Width = game.Window.ClientBounds.Width;
         MainGameMenuPanel.Height = 24;
-        MainGameMenuPanel.Border = new SolidBrush("#808000FF");
-        MainGameMenuPanel.BorderThickness = new Thickness(2);
+        MainGameMenuPanel.Border = new SolidBrush(Theme.Line);
+        MainGameMenuPanel.BorderThickness = new Thickness(0, 0, 0, 1);
+        MainGameMenuPanel.Background = new SolidBrush(Theme.Bar);   // visual: theme
 
         MapPanel.Width = game.Window.ClientBounds.Width - 250;
         MapPanel.Height = game.Window.ClientBounds.Height;
-        MapPanel.Border = new SolidBrush("#808000FF");
+        MapPanel.Border = new SolidBrush(Theme.Line);
         MapPanel.BorderThickness = new Thickness(2);
 
         FactionsPanel.Width = 250;
         FactionsPanel.Height = 200; //game.Window.ClientBounds.Height / 3;
-        FactionsPanel.Border = new SolidBrush("#808000FF");
+        FactionsPanel.Border = new SolidBrush(Theme.Line);
         FactionsPanel.BorderThickness = new Thickness(2);
+        FactionsPanel.Background = new SolidBrush(Theme.Panel);   // visual: theme
 
         MiniMapPanel.Width = 250;
         MiniMapPanel.Height = game.Window.ClientBounds.Height / 3;
-        MiniMapPanel.Border = new SolidBrush("#808000FF");
+        MiniMapPanel.Border = new SolidBrush(Theme.Line);
         MiniMapPanel.BorderThickness = new Thickness(2);
 
         DetailsPanel.Width = 250;
         DetailsPanel.Height = game.Window.ClientBounds.Height - FactionsPanel.Height - MiniMapPanel.Height;
-        DetailsPanel.Border = new SolidBrush("#808000FF");
+        DetailsPanel.Border = new SolidBrush(Theme.Line);
         DetailsPanel.BorderThickness = new Thickness(2);
+        DetailsPanel.Background = new SolidBrush(Theme.Panel);   // visual: theme
+        DetailsPanel.Padding = new Thickness(8, 6, 8, 6);
 
         game.Window.ClientSizeChanged += Window_ClientSizeChanged;
         MainGameMenu = new MainGameMenu(this);
@@ -285,7 +289,7 @@ public class MainGameScreen
             {
                 Text = "Jump to " + mapHex.X + "," + mapHex.Y,
                 Width = 150,
-                Border = new SolidBrush("#808000FF"),
+                Border = new SolidBrush(Theme.Line),
                 BorderThickness = new Thickness(2)
             }
         };

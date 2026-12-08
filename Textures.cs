@@ -205,6 +205,8 @@ public class Textures
 
         // Visual only: strip of 48x48 strength-ring frames drawn over the round unit tokens.
         textures["health-ring"] = game.Content.Load<Texture2D>("health-ring-sheet");
+        // Visual only: painted map backdrop behind the title screens.
+        textures["menu-backdrop"] = game.Content.Load<Texture2D>("menu-backdrop");
 
         Texture2D amberHexOutline = game.Content.Load<Texture2D>("AmberHexagonOutline_72x72");
         textures["amber-outline"] = amberHexOutline;

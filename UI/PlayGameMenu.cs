@@ -33,7 +33,7 @@ public class PlayGameMenu
         this.game = game;
         this.grid = grid;
         playGameMenuLabel = new Label();
-        playGameVerticalMenu = new VerticalMenu();
+        playGameVerticalMenu = new VerticalMenu(Theme.MainMenuStyle); // visual: big title-screen menu
     }
 
     public void LoadContent()
@@ -78,7 +78,9 @@ public class PlayGameMenu
         gcImage.Visible = true;
 
         verticalStackPanel.Widgets.Add(playGameMenuLabel);
+        playGameMenuLabel.HorizontalAlignment = HorizontalAlignment.Center;   // visual: centred under the logo
         verticalStackPanel.Widgets.Add(playGameVerticalMenu);
+        playGameVerticalMenu.HorizontalAlignment = HorizontalAlignment.Center;   // visual: centred under the logo
         playGameMenuLabel.Visible = true;
         playGameVerticalMenu.Visible = true;
 
