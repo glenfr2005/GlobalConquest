@@ -92,6 +92,10 @@ public class Textures
                 textures[direction + "-tab-" + variant] = game.Content.Load<Texture2D>(direction + "-tab-" + variant);
             textures[direction] = textures[direction + "-tab-white"];
         }
+        // Visual only: dock tabs (a suburb on sea or swamp) carry a small pier so ports stand out.
+        foreach (string direction in new[] { DIRECTION_NORTH, DIRECTION_SOUTH, DIRECTION_NORTH_EAST, DIRECTION_NORTH_WEST, DIRECTION_SOUTH_EAST, DIRECTION_SOUTH_WEST })
+            foreach (string variant in new[] { "white", "capital", "amber", "cyan", "magenta", "ocher" })
+                textures[direction + "-dock-" + variant] = game.Content.Load<Texture2D>(direction + "-dock-" + variant);
 
         Texture2D magentaTank = game.Content.Load<Texture2D>("magenta-tank-48x48");
         units["magenta-tank"] = magentaTank;

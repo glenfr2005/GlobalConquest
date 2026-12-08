@@ -43,8 +43,11 @@ RING_INNER = 18.1
 RING_STEPS = 24
 TRACK = (62, 64, 72)
 # Images that are new (no original in Content/ to match the size of).
-NEW_ASSETS = {"health-ring-sheet"} | {f"{d}-tab-{v}" for d in ("northEast", "northWest", "southEast", "southWest")
-                                      for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
+NEW_ASSETS = ({"health-ring-sheet"}
+              | {f"{d}-tab-{v}" for d in ("northEast", "northWest", "southEast", "southWest")
+                 for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
+              | {f"{d}-dock-{v}" for d in ("north", "south", "northEast", "northWest", "southEast", "southWest")
+                 for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")})
 
 
 def ring_box(r):
@@ -454,6 +457,37 @@ def tab(direction, color, depth=10.0, trim=4.5):
     return img
 
 
+WOOD = (150, 108, 66)
+
+
+def dock_tab(direction, color, depth=10.0, trim=4.5, pier=13.0, half=3.2):
+    """Dock tab (a suburb on sea or swamp): the same band as tab(), plus a short wooden pier
+    with two posts reaching into the hex, so ports read differently from land suburbs."""
+    img = tab(direction, color, depth, trim)
+    d = ImageDraw.Draw(img)
+    (x1, y1), (x2, y2) = TAB_EDGE[direction]
+    ex, ey = x2 - x1, y2 - y1
+    ln = math.hypot(ex, ey)
+    ux, uy = ex / ln, ey / ln
+    cx, cy = 36 - (x1 + x2) / 2, 36 - (y1 + y2) / 2
+    nl = math.hypot(cx, cy)
+    nx, ny = cx / nl, cy / nl
+    mx, my = (x1 + x2) / 2 + nx * (depth - 1.0), (y1 + y2) / 2 + ny * (depth - 1.0)   # inner edge of the band
+    ex2, ey2 = mx + nx * pier, my + ny * pier
+    deck = [(mx - ux * half, my - uy * half), (mx + ux * half, my + uy * half),
+            (ex2 + ux * half, ey2 + uy * half), (ex2 - ux * half, ey2 - uy * half)]
+    d.polygon(P(*deck), fill=WOOD + (255,), outline=INK, width=int(1.0 * SS))
+    for t in (0.33, 0.62):   # planks
+        px, py = mx + nx * pier * t, my + ny * pier * t
+        d.line(P((px - ux * half, py - uy * half), (px + ux * half, py + uy * half)),
+               fill=shade(WOOD, 0.6) + (255,), width=int(0.8 * SS))
+    for side in (-1, 1):     # mooring posts at the far end
+        qx, qy = ex2 + ux * side * (half + 0.6) - nx * 1.2, ey2 + uy * side * (half + 0.6) - ny * 1.2
+        r = 1.5
+        d.ellipse(P((qx - r, qy - r), (qx + r, qy + r)), fill=shade(WOOD, 0.55) + (255,), outline=INK, width=int(0.6 * SS))
+    return img
+
+
 def outline(color, width=3.2):
     img, d = _canvas()
     ins = [(36 + (x - 36) * 0.93, 36 + (y - 36) * 0.93) for x, y in HEX]
@@ -682,6 +716,7 @@ def build(style, units=None):
         out[f"{fac}-metro-72x72"] = down(burb_metro(col), (72, 72))
         for direction in TAB_DIRECTIONS:
             out[f"{direction}-tab-{fac}"] = down(tab(direction, col), (72, 72))
+            out[f"{direction}-dock-{fac}"] = down(dock_tab(direction, col), (72, 72))
         cap = fac.capitalize()
         out[f"{cap}HexagonOutline_72x72"] = down(outline(col), (72, 72))
         for unit, (kind, tr, dc) in UNIT_KINDS.items():
@@ -690,6 +725,8 @@ def build(style, units=None):
     for direction in TAB_DIRECTIONS:
         out[f"{direction}-tab-white"] = down(tab(direction, (236, 236, 236)), (72, 72))
         out[f"{direction}-tab-capital"] = down(tab(direction, (150, 36, 36)), (72, 72))
+        out[f"{direction}-dock-white"] = down(dock_tab(direction, (236, 236, 236)), (72, 72))
+        out[f"{direction}-dock-capital"] = down(dock_tab(direction, (150, 36, 36)), (72, 72))
     out["YellowHexagonOutline_72x72"] = down(outline((255, 244, 120), 2.6), (72, 72))
     out["grey-infantry-48x48"] = unit_token("infantry", GREY, units)
     out["grey-transport-infantry-48x48"] = unit_token("infantry", GREY, units, transport=True)

@@ -1022,6 +1022,13 @@ class HexMapEngineAdapter
                 texture = burb.DirectionFromParent + "-tab-" + parentBurb.Color;
             if (BURB_CAPITAL.Equals(parentBurb.Type))
                 texture = burb.DirectionFromParent + "-tab-capital";
+            // Visual only: a dock gets the same tab with a pier drawn on it.
+            if (BURB_DOCK.Equals(burb.Type))
+            {
+                string dockTexture = texture.Contains("-tab-") ? texture.Replace("-tab-", "-dock-") : texture + "-dock-white";
+                if (loadedTextures.textures.ContainsKey(dockTexture))
+                    texture = dockTexture;
+            }
             if (loadedTextures.textures.ContainsKey(texture))
                 coSpriteBatch.Draw(
                             loadedTextures.textures[texture],
