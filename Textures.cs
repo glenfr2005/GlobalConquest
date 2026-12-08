@@ -203,6 +203,9 @@ public class Textures
         Texture2D hexHighlight = game.Content.Load<Texture2D>("YellowHexagonOutline_72x72");
         textures["mapHexHighlight"] = hexHighlight;
 
+        // Visual only: strip of 48x48 strength-ring frames drawn over the round unit tokens.
+        textures["health-ring"] = game.Content.Load<Texture2D>("health-ring-sheet");
+
         Texture2D amberHexOutline = game.Content.Load<Texture2D>("AmberHexagonOutline_72x72");
         textures["amber-outline"] = amberHexOutline;
         Texture2D cyanHexOutline = game.Content.Load<Texture2D>("CyanHexagonOutline_72x72");

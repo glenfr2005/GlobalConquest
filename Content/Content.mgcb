@@ -1533,3 +1533,15 @@
 /processorParam:TextureFormat=Color
 /build:OcherHexagonOutline_72x72.png
 
+#begin health-ring-sheet.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:health-ring-sheet.png
+
