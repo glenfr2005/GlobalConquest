@@ -81,6 +81,7 @@ public class HostGameScreen
     // Visual only: the setup card and the combined map-size label (see show())
     VerticalStackPanel? card;
     Label mapSizeLabel = new Label();
+    Label executionHint = new Label();
 
 
     public HostGameScreen(PlayGameMenu playGameMenu, Game game, Grid grid)
@@ -256,6 +257,7 @@ public class HostGameScreen
         executionComboView.Widgets.Add(timedLabel);
         executionComboView.Widgets.Add(timedGraceLabel);
         executionComboView.SelectedIndex = 0;
+        executionComboView.SelectedIndexChanged += (s, a) => updateExecutionHint();   // visual only
 
         Label combinationScoringLabel = new Label();
         combinationScoringLabel.Text = VICTORY_COMBINED;
@@ -365,6 +367,12 @@ public class HostGameScreen
         right.Widgets.Add(FormKit.Row(column, FormKit.WithHint(numberOfTurnsLabel, "-1 = no limit"), numberOfTurnsTextBox));
         right.Widgets.Add(FormKit.Row(column, visibilityLabel, visibilityComboView));
         right.Widgets.Add(FormKit.Row(column, executionLabel, executionComboView));
+        executionHint.RemoveFromParent();
+        executionHint.TextColor = Theme.Muted;
+        if (Theme.Body(13) != null) executionHint.Font = Theme.Body(13);
+        executionHint.Margin = new Thickness(0, -4, 0, 4);
+        updateExecutionHint();
+        right.Widgets.Add(executionHint);
         right.Widgets.Add(FormKit.Row(column, FormKit.WithHint(timedSecondsLabel, "for Timed / Grace, 1 to 300"), timedSecondsTextBox));
         right.Widgets.Add(FormKit.Row(column, scoringOptionLabel, scoringOptionComboView));
         right.Widgets.Add(FormKit.Row(column, unitsLabel, unitsComboView));
@@ -385,6 +393,22 @@ public class HostGameScreen
         verticalStackPanel.AcceptsKeyboardFocus = true;
         verticalStackPanel.SetKeyboardFocus();
 
+    }
+
+    // Visual only: one line under Execution saying what the chosen mode does.
+    private void updateExecutionHint()
+    {
+        string mode = (executionComboView.SelectedItem as Label)?.Text ?? "";
+        if (EXECUTION_QUORUM.Equals(mode))
+            executionHint.Text = "Each turn runs when the human players press Execute.";
+        else if (EXECUTION_IMMEDIATE.Equals(mode))
+            executionHint.Text = "Each turn runs as soon as any player presses Execute.";
+        else if (EXECUTION_TIMED.Equals(mode))
+            executionHint.Text = "Turns run on their own when the Seconds countdown ends.";
+        else if (EXECUTION_GRACE.Equals(mode))
+            executionHint.Text = "Countdown of Seconds starts when someone presses Execute.";
+        else
+            executionHint.Text = "";
     }
 
     // Visual only: input boxes and pickers in the setup-card style.
@@ -497,6 +521,7 @@ public class HostGameScreen
         resourcesLabel.RemoveFromParent();
         resourcesComboView.RemoveFromParent();
         mapSizeLabel.RemoveFromParent();
+        executionHint.RemoveFromParent();
         card?.RemoveFromParent();   // visual: the setup card itself
         card = null;
     }
