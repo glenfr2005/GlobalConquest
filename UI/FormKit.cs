@@ -149,6 +149,51 @@ public static class FormKit
         }
     }
 
+    /// <summary>
+    /// Give every text box, picker and button inside a pop-up window the setup-screen look.
+    /// Only fill, border and padding change: texts, widths and text colours (for example the
+    /// gold highlight on a build button) stay as the window set them.
+    /// </summary>
+    public static void Restyle(Widget? widget)
+    {
+        switch (widget)
+        {
+            case null:
+                return;
+            case TextBox textBox:
+                textBox.Background = new SolidBrush(InputFill);
+                textBox.Border = new SolidBrush(InputBorder);
+                textBox.BorderThickness = new Thickness(1);
+                textBox.Padding = new Thickness(6, 2, 6, 2);
+                return;
+            case ComboView combo:
+                combo.Background = new SolidBrush(SelectFill);
+                combo.Border = new SolidBrush(InputBorder);
+                combo.BorderThickness = new Thickness(1);
+                return;
+            case Button button:
+                bool primary = "okButton".Equals(button.Id);
+                button.Background = new SolidBrush(primary ? Theme.MenuSelect : Color.White * 0.06f);
+                button.Border = primary ? null : new SolidBrush(SecondaryBorder);
+                button.BorderThickness = new Thickness(primary ? 0 : 1);
+                button.Padding = new Thickness(8, 3, 8, 2);
+                if (button.Content is Label label)
+                {
+                    label.Border = null;
+                    label.BorderThickness = new Thickness(0);
+                    label.HorizontalAlignment = HorizontalAlignment.Center;
+                }
+                return;
+            case ContentControl content:
+                Restyle(content.Content);
+                return;
+            case Container container:
+                foreach (Widget child in container.Widgets)
+                    Restyle(child);
+                return;
+        }
+    }
+
     /// <summary>Thin line above the buttons.</summary>
     public static Panel Divider(int width)
     {
