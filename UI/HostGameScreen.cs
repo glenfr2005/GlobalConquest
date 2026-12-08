@@ -368,8 +368,7 @@ public class HostGameScreen
         right.Widgets.Add(FormKit.Row(column, visibilityLabel, visibilityComboView));
         right.Widgets.Add(FormKit.Row(column, executionLabel, executionComboView));
         executionHint.RemoveFromParent();
-        executionHint.TextColor = Theme.Muted;
-        if (Theme.Body(13) != null) executionHint.Font = Theme.Body(13);
+        FormKit.HintStyle(executionHint);
         executionHint.Margin = new Thickness(0, -4, 0, 4);
         updateExecutionHint();
         right.Widgets.Add(executionHint);
@@ -398,17 +397,7 @@ public class HostGameScreen
     // Visual only: one line under Execution saying what the chosen mode does.
     private void updateExecutionHint()
     {
-        string mode = (executionComboView.SelectedItem as Label)?.Text ?? "";
-        if (EXECUTION_QUORUM.Equals(mode))
-            executionHint.Text = "Each turn runs when the human players press Execute.";
-        else if (EXECUTION_IMMEDIATE.Equals(mode))
-            executionHint.Text = "Each turn runs as soon as any player presses Execute.";
-        else if (EXECUTION_TIMED.Equals(mode))
-            executionHint.Text = "Turns run on their own when the Seconds countdown ends.";
-        else if (EXECUTION_GRACE.Equals(mode))
-            executionHint.Text = "Countdown of Seconds starts when someone presses Execute.";
-        else
-            executionHint.Text = "";
+        executionHint.Text = FormKit.ExecutionHint((executionComboView.SelectedItem as Label)?.Text);
     }
 
     // Visual only: input boxes and pickers in the setup-card style.

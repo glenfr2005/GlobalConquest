@@ -24,6 +24,7 @@ public class ChangeGameSettingsWindow
     ComboView visibilityComboView = new ComboView();
     Label executionLabel = new Label();
     ComboView executionComboView = new ComboView();
+    Label executionHint = new Label();   // visual only: what the chosen mode does
     Label scoringOptionLabel = new Label();
     ComboView scoringOptionComboView = new ComboView();
     Label numberOfTurnsLabel = new Label();
@@ -182,6 +183,15 @@ public class ChangeGameSettingsWindow
         addPanelRow(verticalStackPanel, numberOfTurnsLabel, numberOfTurnsTextBox);
         //addPanelRow(verticalStackPanel, visibilityLabel, visibilityComboView);
         addPanelRow(verticalStackPanel, executionLabel, executionComboView);
+        // Visual only: one line under Execution saying what the chosen mode does.
+        FormKit.HintStyle(executionHint);
+        executionHint.Width = 300;
+        executionHint.Wrap = true;
+        executionHint.Margin = new Thickness(0, 0, 0, 6);
+        executionHint.Text = FormKit.ExecutionHint((executionComboView.SelectedItem as Label)?.Text);
+        executionComboView.SelectedIndexChanged += (s, a) =>
+            executionHint.Text = FormKit.ExecutionHint((executionComboView.SelectedItem as Label)?.Text);
+        verticalStackPanel.Widgets.Add(executionHint);
         addPanelRow(verticalStackPanel, timedSecondsLabel, timedSecondsTextBox);
         //addPanelRow(verticalStackPanel, scoringOptionLabel, scoringOptionComboView);
 

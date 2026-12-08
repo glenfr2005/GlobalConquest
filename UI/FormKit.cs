@@ -10,6 +10,7 @@ using SolidBrush = Myra.Graphics2D.Brushes.SolidBrush;
 using TextBox = Myra.Graphics2D.UI.TextBox;
 using Thickness = Myra.Graphics2D.Thickness;
 using VerticalAlignment = Myra.Graphics2D.UI.VerticalAlignment;
+using static GameConstants;
 
 namespace GlobalConquest.UI;
 
@@ -192,6 +193,23 @@ public static class FormKit
                     Restyle(child);
                 return;
         }
+    }
+
+    /// <summary>One plain-English line saying what an execution mode does.</summary>
+    public static string ExecutionHint(string? mode)
+    {
+        if (EXECUTION_QUORUM.Equals(mode)) return "Each turn runs when the human players press Execute.";
+        if (EXECUTION_IMMEDIATE.Equals(mode)) return "Each turn runs as soon as any player presses Execute.";
+        if (EXECUTION_TIMED.Equals(mode)) return "Turns run on their own when the Seconds countdown ends.";
+        if (EXECUTION_GRACE.Equals(mode)) return "Countdown of Seconds starts when someone presses Execute.";
+        return "";
+    }
+
+    /// <summary>Style a label as the small grey line under a picker.</summary>
+    public static void HintStyle(Label label)
+    {
+        label.TextColor = Theme.Muted;
+        if (Theme.Body(13) != null) label.Font = Theme.Body(13);
     }
 
     /// <summary>Thin line above the buttons.</summary>
