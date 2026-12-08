@@ -56,7 +56,30 @@ public static class Theme
         }
         var fs = new FontSystem();
         fs.AddFont(File.ReadAllBytes(path));
+        // Fallback for characters the new fonts lack (the arrows on build-direction and treaty
+        // buttons): Inter, the font Myra drew the whole UI with before, built into Myra itself.
+        byte[]? fallback = myraFont();
+        if (fallback != null)
+            fs.AddFont(fallback);
         return fs;
+    }
+
+    static byte[]? myraFontBytes;
+
+    static byte[]? myraFont()
+    {
+        if (myraFontBytes != null)
+            return myraFontBytes;
+        using Stream? stream = typeof(Stylesheet).Assembly.GetManifestResourceStream("Myra.Resources.Inter-Regular.ttf");
+        if (stream == null)
+        {
+            Globals.Log("Theme: Myra's built-in font not found; arrows may not show.");
+            return null;
+        }
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        myraFontBytes = memory.ToArray();
+        return myraFontBytes;
     }
 
     static LabelStyle label(LabelStyle? from, SpriteFontBase? font, Color color)
