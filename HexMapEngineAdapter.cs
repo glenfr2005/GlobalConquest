@@ -407,6 +407,40 @@ class HexMapEngineAdapter
         scrollToPosition(ciRowPosition - 3, ciColumnPosition);
     }
 
+    // ------------------------------------------------------------------ visual only: navigation
+    // Largest scroll position, the same limits scrollRight() and scrollDown() use.
+    private Vector2 maxScrollPosition()
+    {
+        Rectangle worldBounds = getPixelWorldBounds();
+        int mapPanelWidth = (int)gcGame.MainGameScreen.MapPanel.Width;
+        int mapPanelHeight = (int)gcGame.MainGameScreen.MapPanel.Height;
+        return new Vector2(Math.Max(0, worldBounds.Right - mapPanelWidth + 144),
+                           Math.Max(0, worldBounds.Bottom - mapPanelHeight + 72));
+    }
+
+    /// <summary>Scrolls the view by a number of pixels (mouse drag, wheel), kept inside the map.</summary>
+    public void panBy(int dx, int dy)
+    {
+        if (coHexTileMap == null)
+            return;
+        Vector2 max = maxScrollPosition();
+        int column = (int)MathHelper.Clamp(ciColumnPosition + dx, 0, max.X);
+        int row = (int)MathHelper.Clamp(ciRowPosition + dy, 0, max.Y);
+        if (column != ciColumnPosition || row != ciRowPosition)
+            scrollToPosition(row, column);
+    }
+
+    /// <summary>Scrolls so the given hex sits in the middle of the map panel.</summary>
+    public void centerOnHex(int row, int column)
+    {
+        if (coHexTileMap == null)
+            return;
+        Vector2 p = ConvertHexToPixels(new Vector2(column, row));
+        int targetX = (int)(p.X + 36 - (float)gcGame.MainGameScreen.MapPanel.Width / 2);
+        int targetY = (int)(p.Y + 36 - (float)gcGame.MainGameScreen.MapPanel.Height / 2);
+        panBy(targetX - ciColumnPosition, targetY - ciRowPosition);
+    }
+
     public void scrollToPosition(int row, int column)
     {
         int yIncrement = row - ciRowPosition;

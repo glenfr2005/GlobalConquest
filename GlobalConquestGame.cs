@@ -40,6 +40,9 @@ public class GlobalConquestGame : Game
     public PlaneMissionFx PlaneMissionFx { get; } = new PlaneMissionFx();
     // Visual only: hit bursts and floating strength numbers (see CombatFx.cs).
     public CombatFx CombatFx { get; } = new CombatFx();
+    // Visual only: middle-drag, wheel, Shift+arrows and Home to move around the map (see MapNavigation.cs).
+    private MapNavigation? mapNavigation;
+    public MapNavigation MapNavigation => mapNavigation ??= new MapNavigation(this);
     HexMapEngineAdapter miniMapHexMapEngineAdapter;
     Texture2D viewPortBox;
     Texture2D drawPixel;
@@ -519,7 +522,10 @@ public class GlobalConquestGame : Game
 
             // Create the map on the mapPanel and place the minimap on the miniMapPanel
             GraphicsDevice.Clear(Color.Black);
-            Globals.spriteBatch?.Begin(SpriteSortMode.BackToFront, null, null, null, null, null, transformMatrix: camera.GetViewMatrix());
+            // Visual only: clip map drawing to the map panel, so nothing spills past its edges.
+            GraphicsDevice.ScissorRectangle = new Rectangle(MainGameScreen.MapPanel.Left + 2, MainGameScreen.MapPanel.Top + 2,
+                (int)MainGameScreen.MapPanel.Width - 4, (int)MainGameScreen.MapPanel.Height - 4);
+            Globals.spriteBatch?.Begin(SpriteSortMode.BackToFront, null, null, null, mapScissor, null, transformMatrix: camera.GetViewMatrix());
             int maxPixelsX = (int)this.MainGameScreen.MapPanel.Width - 72;
             int maxPixelsY = (int)this.MainGameScreen.MapPanel.Height - 72;
             hexMapEngineAdapter?.Process_DrawEvent(gameTime, maxPixelsX, maxPixelsY);
@@ -542,6 +548,7 @@ public class GlobalConquestGame : Game
             GraphicsDevice.SetRenderTarget(null);
 
             drawMiniMap2();
+            drawMiniMapViewFrame();   // visual only
         }
 
         // Draw menus and screens.
@@ -766,6 +773,57 @@ public class GlobalConquestGame : Game
         }
         miniMapSpriteBatch.End();
         GraphicsDevice.SetRenderTarget(null);
+    }
+
+    // Visual only: scissor state used to clip the main map to its panel.
+    private static readonly RasterizerState mapScissor = new RasterizerState { ScissorTestEnable = true, CullMode = CullMode.None };
+
+    // Visual only: a frame on the mini-map showing the part of the world the map panel shows.
+    // Uses the mini-map camera's own transform, so it matches what the mini-map draws.
+    private void drawMiniMapViewFrame()
+    {
+        if (turnOffMiniMapPanel || hexMapEngineAdapter == null || miniMapCamera == null || miniMapRectangle.Width <= 0)
+            return;
+        Vector2 current = hexMapEngineAdapter.getCurrentPixelPosition();
+        float zoom = miniMapCamera.Zoom;
+        Vector2 center = miniMapCamera.Position;
+        float x0 = (current.X - center.X) * zoom + miniMapRectangle.Width / 2f + miniMapRectangle.X;
+        float y0 = (current.Y - center.Y) * zoom + miniMapRectangle.Height / 2f + miniMapRectangle.Y;
+        float w = (float)MainGameScreen.MapPanel.Width * zoom;
+        float h = (float)MainGameScreen.MapPanel.Height * zoom;
+        Rectangle frame = new Rectangle((int)x0, (int)y0, (int)w, (int)h);
+        frame = Rectangle.Intersect(frame, miniMapRectangle);
+        if (frame.Width <= 2 || frame.Height <= 2)
+            return;
+        Player me = identifySelf();
+        Color color = pathColorFor(me?.FactionColor ?? "");
+        SpriteBatch batch = new SpriteBatch(GraphicsDevice);
+        batch.Begin();
+        Color shade = new Color(0, 0, 0) * 0.6f;
+        // dark edge outside, colour inside
+        drawFrame(batch, new Rectangle(frame.X - 1, frame.Y - 1, frame.Width + 2, frame.Height + 2), shade, 1);
+        drawFrame(batch, frame, color, 2);
+        batch.End();
+        batch.Dispose();
+    }
+
+    private void drawFrame(SpriteBatch batch, Rectangle r, Color color, int t)
+    {
+        batch.Draw(drawPixel, new Rectangle(r.X, r.Y, r.Width, t), color);
+        batch.Draw(drawPixel, new Rectangle(r.X, r.Bottom - t, r.Width, t), color);
+        batch.Draw(drawPixel, new Rectangle(r.X, r.Y, t, r.Height), color);
+        batch.Draw(drawPixel, new Rectangle(r.Right - t, r.Y, t, r.Height), color);
+    }
+
+    // Visual only: navigation helpers for MapNavigation and the event notices.
+    internal void panMapBy(int dx, int dy)
+    {
+        hexMapEngineAdapter?.panBy(dx, dy);
+    }
+
+    internal void centerMapOnHex(int row, int column)
+    {
+        hexMapEngineAdapter?.centerOnHex(row, column);
     }
 
     private void drawForContextMenuModes()

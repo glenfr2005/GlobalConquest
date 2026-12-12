@@ -11,6 +11,7 @@ using Myra.Graphics2D.TextureAtlases;
 using Myra.Graphics2D.UI;
 using HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment;
 using static UnitConstants;
+using static GameConstants;
 using Point = Microsoft.Xna.Framework.Point;
 using Thickness = Myra.Graphics2D.Thickness;
 using Microsoft.Xna.Framework.Input;
@@ -321,6 +322,7 @@ public class MainGameScreen
         {
             Title = message
         };
+        styleNotice(window, message);   // visual only
         window.Closing += (s, a) =>
         {
             if (popupStacks.ContainsKey(window.Top))
@@ -331,23 +333,32 @@ public class MainGameScreen
 
         var locationButton = new Button()
         {
+            // Visual only: a compact "Show on map" key (was "Jump to x,y").
             Content = new Label
             {
-                Text = "Jump to " + mapHex.X + "," + mapHex.Y,
-                Width = 150,
-                Border = new SolidBrush(Theme.Line),
-                BorderThickness = new Thickness(2)
-            }
+                Text = "Show on map  ·  " + mapHex.X + ", " + mapHex.Y,
+                TextColor = Theme.Text,
+            },
+            Background = new SolidBrush(new Color(38, 45, 57)),
+            OverBackground = new SolidBrush(new Color(58, 67, 82)),
+            Border = new SolidBrush(Theme.LineStrong),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(8, 2, 8, 2),
+            HorizontalAlignment = HorizontalAlignment.Left,
         };
         locationButton.Click += (s, a) =>
         {
-            gcGame.scrollToPosition(mapHex.Y, mapHex.X);
+            // Navigation fix: centre the map on the hex. (scrollToPosition takes pixel
+            // positions, so passing the hex's row and column scrolled to the top-left corner.)
+            gcGame.centerMapOnHex(mapHex.Y, mapHex.X);
             mapHex.IsHighlighted = true;
             cleanUpPopup(window, mapHex);
         };
         window.Content = locationButton;
-        int leftPosition = FactionsPanel.Left;
-        int topPosition = FactionsPanel.Top;
+        // Visual only: notices stack in the top-right corner of the map instead of covering
+        // the team cards.
+        int leftPosition = MapPanel.Left + (int)MapPanel.Width - NOTICE_WIDTH - 12;
+        int topPosition = MapPanel.Top + 10;
         //int width = gcGame.GraphicsDevice.Viewport.Width;
         //if (width > 1900)
         //    leftPosition = FactionsPanel.Left - 250;
@@ -394,6 +405,188 @@ public class MainGameScreen
         Thread timedWindowCloseThread = new Thread(() => timedWindowClose(window, seconds, mapHex));
         timedWindowCloseThread.IsBackground = true;
         timedWindowCloseThread.Start();
+        fadeNotice(window, seconds);   // visual only
+    }
+
+    // ------------------------------------------------------------------ visual only: end screen
+    /// <summary>
+    /// The end-of-game screen (replaces the plain message box for won / lost): a headline, the
+    /// game's own message, the turn count and the four teams ranked by the game's score.
+    /// </summary>
+    public void showGameOver(string headline, string message, bool won)
+    {
+        try
+        {
+            GameState gameState = gcGame.Client.GameState;
+            Player me = gcGame.identifySelf();
+            Color headColor = won ? Theme.Accent : new Color(230, 70, 60);
+
+            VerticalStackPanel body = new VerticalStackPanel { Spacing = 4, Padding = new Thickness(24, 10, 24, 16), MinWidth = 420 };
+            Label head = new Label { Text = headline, TextColor = headColor, HorizontalAlignment = HorizontalAlignment.Center };
+            if (Theme.Heading(56) != null) head.Font = Theme.Heading(56);
+            body.Widgets.Add(head);
+            Label msg = new Label { Text = message, TextColor = Theme.Text, HorizontalAlignment = HorizontalAlignment.Center };
+            if (Theme.BodySemi(18) != null) msg.Font = Theme.BodySemi(18);
+            body.Widgets.Add(msg);
+            Label turns = new Label { Text = "after " + (gameState.CurrentTurn + 1) + " turns", TextColor = Theme.Muted, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) };
+            if (Theme.Body(14) != null) turns.Font = Theme.Body(14);
+            body.Widgets.Add(turns);
+
+            Label standings = new Label { Text = "FINAL STANDINGS", TextColor = Theme.Muted };
+            if (Theme.HeadingSemi(13) != null) standings.Font = Theme.HeadingSemi(13);
+            body.Widgets.Add(standings);
+
+            List<Faction> factions = new List<Faction>();
+            foreach (string color in FACTION_COLORS)
+                if (gameState.Factions.ColorToFaction.ContainsKey(color))
+                    factions.Add(gameState.Factions.ColorToFaction[color]);
+            factions.Sort((a, b) => endScore(gameState, b).CompareTo(endScore(gameState, a)));
+            int rank = 1;
+            foreach (Faction faction in factions)
+            {
+                bool mine = me != null && faction.Color != null && faction.Color.Equals(me.FactionColor);
+                Grid row = new Grid
+                {
+                    ColumnSpacing = 10,
+                    Padding = new Thickness(8, 3, 10, 3),
+                    Background = new SolidBrush(mine ? headColor * 0.16f : Theme.Card),
+                    Border = new SolidBrush(mine ? headColor : Theme.Line),
+                    BorderThickness = new Thickness(1),
+                };
+                row.ColumnsProportions.Add(new Proportion(ProportionType.Pixels, 22));
+                row.ColumnsProportions.Add(new Proportion(ProportionType.Pixels, 52));
+                row.ColumnsProportions.Add(new Proportion(ProportionType.Fill));
+                row.ColumnsProportions.Add(new Proportion(ProportionType.Auto));
+                Label place = new Label { Text = "" + rank, TextColor = rank == 1 ? Theme.Accent : Theme.Muted, VerticalAlignment = VerticalAlignment.Center };
+                if (Theme.Heading(20) != null) place.Font = Theme.Heading(20);
+                Grid.SetColumn(place, 0);
+                row.Widgets.Add(place);
+                string iconKey = factionIconKey(faction.Color);
+                if (gcGame.GetTextures().ContainsKey(iconKey))
+                {
+                    Image icon = new Image { Renderable = new TextureRegion(gcGame.GetTextures()[iconKey]), Width = 52, Height = 36 };
+                    Grid.SetColumn(icon, 1);
+                    row.Widgets.Add(icon);
+                }
+                string name = faction.Name;
+                if (faction.Color != null && gameState.Players.colorToPlayer.ContainsKey(faction.Color))
+                    name = gameState.Players.colorToPlayer[faction.Color].Name;
+                Label nameLabel = new Label { Text = name + (mine ? "  (you)" : ""), TextColor = Theme.Text, VerticalAlignment = VerticalAlignment.Center };
+                if (Theme.BodySemi(16) != null) nameLabel.Font = Theme.BodySemi(16);
+                Grid.SetColumn(nameLabel, 2);
+                row.Widgets.Add(nameLabel);
+                Label score = new Label { Text = "" + endScore(gameState, faction), TextColor = Theme.Text, VerticalAlignment = VerticalAlignment.Center };
+                if (Theme.Heading(24) != null) score.Font = Theme.Heading(24);
+                Grid.SetColumn(score, 3);
+                row.Widgets.Add(score);
+                body.Widgets.Add(row);
+                rank++;
+            }
+
+            Window window = new Window { Title = "" };
+            Button close = new Button
+            {
+                Id = "okButton",
+                Content = new Label { Text = "Close", HorizontalAlignment = HorizontalAlignment.Center },
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 14, 0, 0),
+                Width = 140,
+            };
+            close.Click += (s, a) => window.Close();
+            body.Widgets.Add(close);
+            window.Content = body;
+            window.Border = new SolidBrush(headColor);
+            window.BorderThickness = new Thickness(0, 3, 0, 0);
+            FormKit.Restyle(window.Content);
+            window.ShowModal(grid.Desktop);
+        }
+        catch (Exception ex)
+        {
+            // Never lose the result: fall back to the original message box.
+            Globals.Log("showGameOver(): " + ex);
+            showMessage(message);
+        }
+    }
+
+    private static int endScore(GameState gameState, Faction faction)
+    {
+        // The same score the team cards show for the game's scoring option.
+        int score = faction.CombinedScore;
+        if (VICTORY_INCOME.Equals(gameState.GameSettings.ScoringOption))
+            score = faction.IncomeScore;
+        else if (VICTORY_HEAD_COUNT.Equals(gameState.GameSettings.ScoringOption))
+            score = faction.HeadCountScore;
+        else if (GlobalConquest.Burbs.BURB_CAPITAL.Equals(gameState.GameSettings.ScoringOption))
+            score = faction.CapitalScore;
+        return score;
+    }
+
+    private static string factionIconKey(string? color)
+    {
+        switch (color)
+        {
+            case AMBER: return "amber-array";
+            case OCHER: return "ocher-order";
+            case MAGENTA: return "magenta-mob";
+            case CYAN: return "cyan-circle";
+            default: return "amber-array";
+        }
+    }
+
+    // ------------------------------------------------------------------ visual only: notices
+    private const int NOTICE_WIDTH = 300;
+
+    private static Color noticeColor(string message)
+    {
+        string m = (message ?? "").ToLowerInvariant();
+        if (m.Contains("destroyed") || m.Contains("lost") || m.Contains("sabotaged"))
+            return new Color(230, 70, 60);
+        if (m.Contains("attacked"))
+            return new Color(245, 150, 40);
+        if (m.Contains("captured") || m.Contains("succeeded") || m.Contains("suceeded"))
+            return new Color(80, 210, 110);
+        if (m.Contains("discovered"))
+            return new Color(110, 170, 240);
+        return Theme.Accent;
+    }
+
+    private void styleNotice(Window window, string message)
+    {
+        Color accent = noticeColor(message);
+        window.Width = NOTICE_WIDTH;
+        window.Background = new SolidBrush(new Color(20, 24, 31) * 0.96f);
+        window.Border = new SolidBrush(accent);
+        window.BorderThickness = new Thickness(4, 1, 1, 1);
+        window.Padding = new Thickness(8, 4, 6, 6);
+        window.TitleTextColor = Theme.Text;
+        if (Theme.BodySemi(14) != null) window.TitleFont = Theme.BodySemi(14);
+        window.Opacity = 0f;
+    }
+
+    // Fades a notice in, then out just before Paul's timer closes it.
+    private void fadeNotice(Window window, int seconds)
+    {
+        Thread fade = new Thread(() =>
+        {
+            try
+            {
+                for (int i = 1; i <= 8; i++)
+                {
+                    window.Opacity = i / 8f;
+                    Thread.Sleep(25);
+                }
+                int waitMs = Math.Max(0, seconds * 1000 - 200 - 900);
+                Thread.Sleep(waitMs);
+                for (int i = 9; i >= 0 && window.Visible; i--)
+                {
+                    window.Opacity = Math.Max(0.15f, i / 10f);
+                    Thread.Sleep(80);
+                }
+            }
+            catch (Exception) { }
+        });
+        fade.IsBackground = true;
+        fade.Start();
     }
 
     private void timedWindowClose(Window window, int secondsToAppear, MapHex mapHex)
