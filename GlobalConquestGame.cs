@@ -1082,8 +1082,10 @@ public class GlobalConquestGame : Game
             color = Theme.Accent;
         Vector2 start = new Vector2((int)hexPixelOrigin.X, (int)hexPixelOrigin.Y);
         Vector2 mouse = new Vector2(GameControl.currentMouseState.Position.X, GameControl.currentMouseState.Position.Y);
-        drawDottedLine(start, mouse, color);
-        drawArrowHead(mouse, mouse - start, color);
+        Vector2 toMouse = mouse - start;
+        if (toMouse.Length() > 12f)
+            drawDottedLine(start, mouse - toMouse / toMouse.Length() * 5f, color);
+        drawArrowHead(mouse, toMouse, color);
     }
 
 
@@ -1099,13 +1101,19 @@ public class GlobalConquestGame : Game
         if (startPixelVector.X < 0 || startPixelVector.Y < 0)
             return;
         Vector2 endPixelVector = hexMapEngineAdapter.ConvertHexCenterToVisiblePixel(new Vector2(hexEnd.X, hexEnd.Y));
-        // Visual only: dotted segment with an arrowhead just short of the next hex centre.
-        drawDottedLine(startPixelVector, endPixelVector, color);
+        // Visual only: dotted segment with an arrowhead just short of the next hex centre; the
+        // dots stop behind the arrowhead's tip so none show past it.
         Vector2 dir = endPixelVector - startPixelVector;
         if (dir.Length() > 20f)
         {
             Vector2 unitDir = dir / dir.Length();
-            drawArrowHead(endPixelVector - unitDir * 8f, dir, color);
+            Vector2 tip = endPixelVector - unitDir * 8f;
+            drawDottedLine(startPixelVector, tip - unitDir * 5f, color);
+            drawArrowHead(tip, dir, color);
+        }
+        else
+        {
+            drawDottedLine(startPixelVector, endPixelVector, color);
         }
     }
 
