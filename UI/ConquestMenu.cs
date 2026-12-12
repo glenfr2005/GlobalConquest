@@ -39,24 +39,24 @@ public class ConquestMenu
         conquestMenuLabel.Id = "conquestMenuLabel";
         conquestMenuLabel.Text = "Conquest!";
 
-        conquestVerticalMenu = new VerticalMenu();
+        conquestVerticalMenu = new VerticalMenu(Theme.MainMenuStyle); // visual: big title-screen menu
         conquestVerticalMenu.AcceptsKeyboardFocus = true;
         conquestVerticalMenu.Id = "conquestVerticalMenu";
         MenuItem playGameMenuItem = new MenuItem();
         playGameMenuItem.Id = "playGameMenuItem";
-        playGameMenuItem.Text = "&Play Game (Host)";
+        playGameMenuItem.Text = "&PLAY GAME (HOST)";
         playGameMenuItem.Selected += playGameMenuItemSelected;
         playGameMenuItem.Menu = conquestVerticalMenu;
         conquestVerticalMenu.Items.Add(playGameMenuItem);
         MenuItem joinGameMenuItem = new MenuItem();
         joinGameMenuItem.Id = "joinGameMenuItem";
-        joinGameMenuItem.Text = "&Join Game";
+        joinGameMenuItem.Text = "&JOIN GAME";
         joinGameMenuItem.Selected += joinGameMenuItemSelected;
         joinGameMenuItem.Menu = conquestVerticalMenu;
         conquestVerticalMenu.Items.Add(joinGameMenuItem);
         MenuItem quitMenuItem = new MenuItem();
         quitMenuItem.Id = "quitMenuItem";
-        quitMenuItem.Text = "&Quit";
+        quitMenuItem.Text = "&QUIT";
         quitMenuItem.Selected += quitMenuItemSelected;
         quitMenuItem.Menu = conquestVerticalMenu;
         conquestVerticalMenu.Items.Add(quitMenuItem);
@@ -119,11 +119,9 @@ public class ConquestMenu
         verticalStackPanel.Widgets.Add(gcImage);
         gcImage.Visible = true;
 
-        verticalStackPanel.Widgets.Add(conquestMenuLabel);
-
+        // Visual only: the new logo replaces the "Conquest!" caption on the title screen.
         verticalStackPanel.Widgets.Add(conquestVerticalMenu);
-
-        conquestMenuLabel.Visible = true;
+        conquestVerticalMenu.HorizontalAlignment = HorizontalAlignment.Center;
         conquestVerticalMenu.Visible = true;
 
         conquestVerticalMenu.SetKeyboardFocus();

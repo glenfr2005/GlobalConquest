@@ -33,7 +33,7 @@ public class PlayGameMenu
         this.game = game;
         this.grid = grid;
         playGameMenuLabel = new Label();
-        playGameVerticalMenu = new VerticalMenu();
+        playGameVerticalMenu = new VerticalMenu(Theme.MainMenuStyle); // visual: big title-screen menu
     }
 
     public void LoadContent()
@@ -43,25 +43,25 @@ public class PlayGameMenu
         gcImage.Renderable = textureRegion;
 
         playGameMenuLabel.Id = "playGameMenuLabel";
-        playGameMenuLabel.Text = "Play Game";
+        playGameMenuLabel.Text = "PLAY GAME";
 
         playGameVerticalMenu.Id = "playGameVerticalMenu";
         customMenuItem = new MenuItem();
         customMenuItem.Id = "customMenuItem";
-        customMenuItem.Text = "&Custom Game";
+        customMenuItem.Text = "&CUSTOM GAME";
         customMenuItem.Selected += customMenuItemSelected;
         customMenuItem.Menu = playGameVerticalMenu;
         playGameVerticalMenu.Items.Add(customMenuItem);
 
         restoreMenuItem = new MenuItem();
-        restoreMenuItem.Text = "&Restore Game";
+        restoreMenuItem.Text = "&RESTORE GAME";
         restoreMenuItem.Selected += restoreMenuItemSelected;
         restoreMenuItem.Menu = playGameVerticalMenu;
         playGameVerticalMenu.Items.Add(restoreMenuItem);
 
         backToMainConquestMenuItem = new MenuItem();
         backToMainConquestMenuItem.Id = "backToMainConquestMenuItem";
-        backToMainConquestMenuItem.Text = "Back to Main Conquest menu";
+        backToMainConquestMenuItem.Text = "BACK TO MAIN MENU";
         backToMainConquestMenuItem.Selected += backToMainConquestMenuItemSelected;
         backToMainConquestMenuItem.Menu = playGameVerticalMenu;
         playGameVerticalMenu.Items.Add(backToMainConquestMenuItem);
@@ -78,7 +78,9 @@ public class PlayGameMenu
         gcImage.Visible = true;
 
         verticalStackPanel.Widgets.Add(playGameMenuLabel);
+        playGameMenuLabel.HorizontalAlignment = HorizontalAlignment.Center;   // visual: centred under the logo
         verticalStackPanel.Widgets.Add(playGameVerticalMenu);
+        playGameVerticalMenu.HorizontalAlignment = HorizontalAlignment.Center;   // visual: centred under the logo
         playGameMenuLabel.Visible = true;
         playGameVerticalMenu.Visible = true;
 

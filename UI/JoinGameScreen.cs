@@ -46,6 +46,10 @@ public class JoinGameScreen
     Button cancelButton;
     Image gcImage = new Image();
     MainGameScreen mainGameScreen;
+    // Visual only: the setup card, and the chosen team's icon next to the team picker
+    VerticalStackPanel? card;
+    Image teamImage = new Image { Width = 60, Height = 42 };
+    static readonly string[] teamIcons = { "amber-array", "ocher-order", "magenta-mob", "cyan-circle" };
 
 
 
@@ -87,16 +91,16 @@ public class JoinGameScreen
         gcImage.Renderable = textureRegion;
 
         joinGameLabel.Id = "joinGameLabel";
-        joinGameLabel.Text = "Join Game";
+        joinGameLabel.Text = "JOIN A GAME";
 
         observerOnlyLabel.Id = "observerOnlyLabel";
-        observerOnlyLabel.Text = "Observer Only";
+        observerOnlyLabel.Text = "Observer only";
 
         gameSpeedLabel.Id = "gameSpeedLabel";
-        gameSpeedLabel.Text = "Game Speed";
+        gameSpeedLabel.Text = "Game speed";
 
         hostIpLabel.Id = "hostIpLabel";
-        hostIpLabel.Text = "host IP:";
+        hostIpLabel.Text = "Host address";
         hostIpLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
 
         hostIpTextBox.Id = "hostIPTextBox";
@@ -106,7 +110,7 @@ public class JoinGameScreen
         hostIpTextBox.BorderThickness = new Thickness(2);
 
         portLabel.Id = "portLabel";
-        portLabel.Text = "port:";
+        portLabel.Text = "Port";
         portLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
 
         portTextBox.Id = "portTextBox";
@@ -116,7 +120,7 @@ public class JoinGameScreen
         portTextBox.BorderThickness = new Thickness(2);
 
         nameLabel.Id = "nameLabel";
-        nameLabel.Text = "Name:";
+        nameLabel.Text = "Your name";
         nameLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
 
         nameTextBox.Id = "nameTextBox";
@@ -127,7 +131,7 @@ public class JoinGameScreen
         nameTextBox.BorderThickness = new Thickness(2);
 
         fightingForceLabel.Id = "fightingForceLabel";
-        fightingForceLabel.Text = "fighting force:";
+        fightingForceLabel.Text = "Team";
         fightingForceLabel.HorizontalAlignment = Myra.Graphics2D.UI.HorizontalAlignment.Right;
         fightingForceComboView.Id = "fightingForceComboView";
         fightingForceComboView.Border = new SolidBrush("#808000FF");
@@ -146,6 +150,7 @@ public class JoinGameScreen
         fightingForceComboView.Widgets.Add(magentaMobLabel);
         fightingForceComboView.Widgets.Add(cyanCircleLabel);
         fightingForceComboView.SelectedIndex = 0;
+        fightingForceComboView.SelectedIndexChanged += (s, a) => updateTeamImage();   // visual only
 
         Label snailLabel = new Label();
         snailLabel.Text = "snail";
@@ -165,7 +170,7 @@ public class JoinGameScreen
         gameSpeedComboView.SelectedIndex = 2;
 
         soundVolumeLabel.Id = "soundVolumeLabel";
-        soundVolumeLabel.Text = "sound volume (0-100):";
+        soundVolumeLabel.Text = "Sound volume";
         soundVolumeLabel.HorizontalAlignment = HorizontalAlignment.Right;
         soundVolumeTextBox.Id = "soundVolumeTextBox";
         soundVolumeTextBox.Text = "50";
@@ -181,31 +186,44 @@ public class JoinGameScreen
     public void show()
     {
         VerticalStackPanel verticalStackPanel = (VerticalStackPanel)grid.Widgets[0];
+        // Visual only: a smaller logo and one card with the same fields, grouped and hinted.
+        gcImage.Width = 420;
+        gcImage.Height = 130;
+        gcImage.HorizontalAlignment = HorizontalAlignment.Center;
         verticalStackPanel.Widgets.Add(gcImage);
         gcImage.Visible = true;
 
-        var joinSettingsPanel = new Panel();
-        joinSettingsPanel.Width = 300;
-        joinSettingsPanel.MaxWidth = 300;
-        verticalStackPanel.Widgets.Add(joinSettingsPanel);
-        joinSettingsPanel.Widgets.Add(joinGameLabel);
+        const int width = 468;
+        FormKit.Input(nameTextBox, 200);
+        FormKit.Input(hostIpTextBox, 200);
+        FormKit.Input(portTextBox, 84);
+        FormKit.Input(soundVolumeTextBox, 84);
+        FormKit.Select(fightingForceComboView, 170);
+        FormKit.Select(gameSpeedComboView, 150);
+        card = FormKit.Card(width + 52);
+
+        joinGameLabel.RemoveFromParent();
         joinGameLabel.Visible = true;
-        joinGameLabel.HorizontalAlignment = HorizontalAlignment.Center;
+        joinGameLabel.HorizontalAlignment = HorizontalAlignment.Left;
+        card.Widgets.Add(FormKit.Title(joinGameLabel, "JOIN A GAME"));
 
-        addPanelRow(verticalStackPanel, observerOnlyLabel, observerOnlyCheckButton);
-        addPanelRow(verticalStackPanel, hostIpLabel, hostIpTextBox);
-        addPanelRow(verticalStackPanel, portLabel, portTextBox);
-        addPanelRow(verticalStackPanel, nameLabel, nameTextBox);
-        addPanelRow(verticalStackPanel, fightingForceLabel, fightingForceComboView);
-        addPanelRow(verticalStackPanel, gameSpeedLabel, gameSpeedComboView);
-        addPanelRow(verticalStackPanel, soundVolumeLabel, soundVolumeTextBox);
+        card.Widgets.Add(FormKit.Section("YOU"));
+        card.Widgets.Add(FormKit.Row(width, nameLabel, nameTextBox));
+        updateTeamImage();
+        card.Widgets.Add(FormKit.Row(width, fightingForceLabel, FormKit.Inline(teamImage, fightingForceComboView), 54));
+        card.Widgets.Add(FormKit.Section("SERVER", 10));
+        card.Widgets.Add(FormKit.Row(width, hostIpLabel, hostIpTextBox));
+        card.Widgets.Add(FormKit.Row(width, portLabel, portTextBox));
+        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(observerOnlyLabel, "Watch without playing", below: true), observerOnlyCheckButton, 50));
+        card.Widgets.Add(FormKit.Section("PLAY", 10));
+        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(gameSpeedLabel, "snail (slowest) to falcon (fastest)", below: true), gameSpeedComboView, 50));
+        card.Widgets.Add(FormKit.Row(width, FormKit.WithHint(soundVolumeLabel, "0 to 100"), soundVolumeTextBox));
 
-        var buttonsPanel = new HorizontalStackPanel { Spacing = 8 };
-        verticalStackPanel.Widgets.Add(buttonsPanel);
-        buttonsPanel.Widgets.Add(okButton);
-        okButton.Visible = true;
-        buttonsPanel.Widgets.Add(cancelButton);
-        cancelButton.Visible = true;
+        card.Widgets.Add(FormKit.Divider(width));
+        FormKit.Button(cancelButton, "BACK", primary: false);
+        FormKit.Button(okButton, "JOIN GAME", primary: true);
+        card.Widgets.Add(FormKit.Buttons(cancelButton, okButton));
+        verticalStackPanel.Widgets.Add(card);
 
         verticalStackPanel.AcceptsKeyboardFocus = true;
         verticalStackPanel.SetKeyboardFocus();
@@ -251,6 +269,20 @@ public class JoinGameScreen
         soundVolumeLabel.RemoveFromParent();
         okButton.RemoveFromParent();
         cancelButton.RemoveFromParent();
+        teamImage.RemoveFromParent();
+        card?.RemoveFromParent();   // visual: the setup card itself
+        card = null;
+    }
+
+    // Visual only: show the icon of the team picked in the team picker.
+    private void updateTeamImage()
+    {
+        int index = fightingForceComboView.SelectedIndex ?? 0;
+        if (index < 0 || index >= teamIcons.Length)
+            index = 0;
+        Texture2D? texture = ((GlobalConquestGame)game).GetTexture(teamIcons[index]);
+        if (texture != null)
+            teamImage.Renderable = new TextureRegion(texture);
     }
 
     private void addPanelRow(VerticalStackPanel verticalStackPanel, Label label, Widget widget)

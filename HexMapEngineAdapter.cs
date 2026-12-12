@@ -187,8 +187,19 @@ class HexMapEngineAdapter
         {
             if (unitTypeId.Contains(AIRPLANE))
             {
-                pixelVector.X += 20 - currentPixelPosition.X;
-                pixelVector.Y += 19 - currentPixelPosition.Y;
+                // Visual only: a plane stationed on a unit sits in the hex's top-right corner so it
+                // does not cover the unit's token; a plane alone on a hex stays centred.
+                Unit? unitBelow = gcGame.Client.GameState.Map.Hexes[row, column].getUnit();
+                if (unitBelow != null && unitBelow.StrengthPoints > 0)
+                {
+                    pixelVector.X += 40 - currentPixelPosition.X;
+                    pixelVector.Y += 3 - currentPixelPosition.Y;
+                }
+                else
+                {
+                    pixelVector.X += 20 - currentPixelPosition.X;
+                    pixelVector.Y += 19 - currentPixelPosition.Y;
+                }
             }
             else
             {
@@ -225,6 +236,8 @@ class HexMapEngineAdapter
                                 SpriteEffects.None,
                                 layerDepth  // higher number at bottom
                                 );
+            if (!unitTypeId.Contains(AIRPLANE) && !TAG_MINI_MAP.Equals(Globals.spriteBatch?.Tag))
+                drawHealthRing(row, column, pixelVector);
         }
         if (gcGame.IsShowDestinations)
         {
@@ -238,6 +251,37 @@ class HexMapEngineAdapter
         }
     }
 
+
+    // Visual only: draws the unit's strength (0-100) as a coloured arc around its round token.
+    // Reads StrengthPoints; changes nothing.
+    private const int HEALTH_RING_STEPS = 24;      // frames 0..24 in health-ring-sheet.png
+    private const int HEALTH_RING_FRAME = 48;
+    private static readonly Color HEALTH_GOOD = new Color(90, 210, 90);
+    private static readonly Color HEALTH_HURT = new Color(240, 200, 40);
+    private static readonly Color HEALTH_LOW = new Color(230, 60, 50);
+
+    private void drawHealthRing(int row, int column, Vector2 tokenPosition)
+    {
+        if (!loadedTextures.textures.ContainsKey("health-ring"))
+            return;
+        Unit? unit = gcGame.Client.GameState.Map.Hexes[row, column].getUnit();
+        if (unit == null || unit.StrengthPoints <= 0)
+            return;
+        float fraction = Math.Clamp(unit.StrengthPoints / 100f, 0f, 1f);
+        int frame = (int)Math.Ceiling(fraction * HEALTH_RING_STEPS);
+        Color color = fraction > 2f / 3f ? HEALTH_GOOD : (fraction > 1f / 3f ? HEALTH_HURT : HEALTH_LOW);
+        coSpriteBatch.Draw(
+                            loadedTextures.textures["health-ring"],
+                            tokenPosition,
+                            new Rectangle(frame * HEALTH_RING_FRAME, 0, HEALTH_RING_FRAME, HEALTH_RING_FRAME),
+                            color,
+                            0.0f,
+                            Vector2.Zero,
+                            new Vector2(1.0f, 1.0f),
+                            SpriteEffects.None,
+                            LAYER_UNIT - 0.01f  // just above the token, below planes
+                            );
+    }
 
     private Player identifySelf()
     {
@@ -978,6 +1022,13 @@ class HexMapEngineAdapter
                 texture = burb.DirectionFromParent + "-tab-" + parentBurb.Color;
             if (BURB_CAPITAL.Equals(parentBurb.Type))
                 texture = burb.DirectionFromParent + "-tab-capital";
+            // Visual only: a dock gets the same tab with a pier drawn on it.
+            if (BURB_DOCK.Equals(burb.Type))
+            {
+                string dockTexture = texture.Contains("-tab-") ? texture.Replace("-tab-", "-dock-") : texture + "-dock-white";
+                if (loadedTextures.textures.ContainsKey(dockTexture))
+                    texture = dockTexture;
+            }
             if (loadedTextures.textures.ContainsKey(texture))
                 coSpriteBatch.Draw(
                             loadedTextures.textures[texture],

@@ -100,6 +100,7 @@ public class ConvertPlayerToAiWindow
         cancelButton.Visible = true;
 
         window.Content = verticalStackPanel;
+        FormKit.Restyle(window.Content);   // visual only: setup-screen look for boxes and buttons
         window.ShowModal(mainGameScreen.grid.Desktop);
         window.AcceptsKeyboardFocus = true;
         window.SetKeyboardFocus();

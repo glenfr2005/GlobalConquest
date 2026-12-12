@@ -84,6 +84,19 @@ public class Textures
         textures[DIRECTION_NORTH] = northTabTexture;
         textures[DIRECTION_SOUTH] = southTabTexture;
 
+        // Visual only: tabs for the four diagonal suburbs too (cities, capitals and home bases have
+        // suburbs on all six sides; before, only north and south had a picture, so the others were blank).
+        foreach (string direction in new[] { DIRECTION_NORTH_EAST, DIRECTION_NORTH_WEST, DIRECTION_SOUTH_EAST, DIRECTION_SOUTH_WEST })
+        {
+            foreach (string variant in new[] { "white", "capital", "amber", "cyan", "magenta", "ocher" })
+                textures[direction + "-tab-" + variant] = game.Content.Load<Texture2D>(direction + "-tab-" + variant);
+            textures[direction] = textures[direction + "-tab-white"];
+        }
+        // Visual only: dock tabs (a suburb on sea or swamp) carry a small pier so ports stand out.
+        foreach (string direction in new[] { DIRECTION_NORTH, DIRECTION_SOUTH, DIRECTION_NORTH_EAST, DIRECTION_NORTH_WEST, DIRECTION_SOUTH_EAST, DIRECTION_SOUTH_WEST })
+            foreach (string variant in new[] { "white", "capital", "amber", "cyan", "magenta", "ocher" })
+                textures[direction + "-dock-" + variant] = game.Content.Load<Texture2D>(direction + "-dock-" + variant);
+
         Texture2D magentaTank = game.Content.Load<Texture2D>("magenta-tank-48x48");
         units["magenta-tank"] = magentaTank;
         Texture2D amberTank = game.Content.Load<Texture2D>("amber-tank-48x48");
@@ -202,6 +215,11 @@ public class Textures
 
         Texture2D hexHighlight = game.Content.Load<Texture2D>("YellowHexagonOutline_72x72");
         textures["mapHexHighlight"] = hexHighlight;
+
+        // Visual only: strip of 48x48 strength-ring frames drawn over the round unit tokens.
+        textures["health-ring"] = game.Content.Load<Texture2D>("health-ring-sheet");
+        // Visual only: painted map backdrop behind the title screens.
+        textures["menu-backdrop"] = game.Content.Load<Texture2D>("menu-backdrop");
 
         Texture2D amberHexOutline = game.Content.Load<Texture2D>("AmberHexagonOutline_72x72");
         textures["amber-outline"] = amberHexOutline;

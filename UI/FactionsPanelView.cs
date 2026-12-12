@@ -35,6 +35,11 @@ public class FactionsPanelView
     private VerticalStackPanel magentaPanel = new VerticalStackPanel();
     private VerticalStackPanel cyanPanel = new VerticalStackPanel();
     Button[] upArrowButtons = new Button[3];
+    // Visual only: card size so four cards fill the 250x200 panel (2 px gaps); the treaty
+    // view (three 32 px rows per card) must still fit, as it did before the restyle.
+    private const int CARD_WIDTH = 120;
+    private const int CARD_HEIGHT = 96;
+    private Dictionary<VerticalStackPanel, Label> pendingScoreLabels = new Dictionary<VerticalStackPanel, Label>();
     Button[] downArrowButtons = new Button[3];
 
     public FactionsPanelView(GlobalConquestGame gcGame, Panel factionsPanel)
@@ -45,10 +50,15 @@ public class FactionsPanelView
         xPos = FactionsPanel.Left + 1;
         yPos = FactionsPanel.Top + 1;
 
-        drawFactionPanel(amberPanel, Color.Yellow, 0, 0);
-        drawFactionPanel(ocherPanel, Color.Orange, 0, 1);
-        drawFactionPanel(magentaPanel, Color.Magenta, 1, 0);
-        drawFactionPanel(cyanPanel, Color.Cyan, 1, 1);
+        // Visual only: four equal cards with a little space between them.
+        grid.ColumnSpacing = 2;
+        grid.RowSpacing = 2;
+        grid.Padding = new Thickness(1);
+
+        drawFactionPanel(amberPanel, Theme.Amber, 0, 0);
+        drawFactionPanel(ocherPanel, Theme.Ocher, 0, 1);
+        drawFactionPanel(magentaPanel, Theme.Magenta, 1, 0);
+        drawFactionPanel(cyanPanel, Theme.Cyan, 1, 1);
         FactionsPanel.Widgets.Add(grid);
 
         Player currentPlayer = gcGame.identifySelf();
@@ -104,9 +114,13 @@ public class FactionsPanelView
 
     private void drawFactionPanel(VerticalStackPanel panel, Color color, int row, int col)
     {
-        panel.Background = new SolidBrush(color);
-        panel.Border = new SolidBrush(Color.Black);
-        panel.BorderThickness = new Thickness(1);
+        // Visual only: dark card with a strip of the team colour along the top.
+        panel.Background = new SolidBrush(Theme.Card);
+        panel.Border = new SolidBrush(color);
+        panel.BorderThickness = new Thickness(0, 2, 0, 0);
+        panel.Padding = new Thickness(7, 1, 4, 0);
+        panel.MinWidth = CARD_WIDTH;
+        panel.MinHeight = CARD_HEIGHT;
         Grid.SetColumn(panel, col);
         Grid.SetRow(panel, row);
         grid.Widgets.Add(panel);
@@ -127,8 +141,24 @@ public class FactionsPanelView
         Grid.SetColumn(image, 1);
         iconGrid.Widgets.Add(image);
 
-        Label label = new Label();
-        label.Text = " ";
+        // Visual only: score on the left, tile icon on the right.
+        image.Width = 52;
+        image.Height = 36;
+        image.HorizontalAlignment = HorizontalAlignment.Right;
+        iconGrid.Width = CARD_WIDTH - 11;
+        iconGrid.ColumnsProportions.Add(new Proportion(ProportionType.Fill));
+        iconGrid.ColumnsProportions.Add(new Proportion(ProportionType.Auto));
+        Label label;
+        if (pendingScoreLabels.TryGetValue(panel, out Label? scoreLabel))
+        {
+            label = scoreLabel;
+            pendingScoreLabels.Remove(panel);
+        }
+        else
+        {
+            label = new Label();
+            label.Text = " ";
+        }
         Grid.SetRow(label, 0);
         Grid.SetColumn(label, 0);
         iconGrid.Widgets.Add(label);
@@ -159,18 +189,23 @@ public class FactionsPanelView
 
         Label playerLabel = new Label();
         playerLabel.Text = playerName;
-        playerLabel.TextColor = Color.Black;
+        playerLabel.TextColor = Theme.Text;
+        if (Theme.BodySemi(15) != null) playerLabel.Font = Theme.BodySemi(15);
         panel.Widgets.Add(playerLabel);
 
         Label statusLabel = new Label();
         statusLabel.Text = status;
-        statusLabel.TextColor = Color.Black;
+        statusLabel.TextColor = Theme.Muted;
+        if (Theme.Body(13) != null) statusLabel.Font = Theme.Body(13);
         panel.Widgets.Add(statusLabel);
 
         Label scoreLabel = new Label();
         scoreLabel.Text = "" + score;
-        scoreLabel.TextColor = Color.Black;
-        panel.Widgets.Add(scoreLabel);
+        scoreLabel.TextColor = Theme.Text;
+        if (Theme.Heading(24) != null) scoreLabel.Font = Theme.Heading(24);
+        scoreLabel.VerticalAlignment = VerticalAlignment.Bottom;
+        // Visual only: the score shares a row with the team icon (see addFactionIcon).
+        pendingScoreLabels[panel] = scoreLabel;
     }
 
     private void drawTreatiesForColor(VerticalStackPanel panel, string color)
