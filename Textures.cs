@@ -241,6 +241,14 @@ public class Textures
 
         Texture2D ceaseFireTexture = game.Content.Load<Texture2D>("cease-fire");
         textures["cease-fire"] = ceaseFireTexture;
+        // Visual only: the black line-art treaty icons vanish on the dark faction cards, so the
+        // same keys now point at round badges with the drawing in white (art-src/make_art.py).
+        textures["war"] = game.Content.Load<Texture2D>("treaty-war");
+        textures["cease-fire"] = game.Content.Load<Texture2D>("treaty-cease-fire");
+        textures["alliance"] = game.Content.Load<Texture2D>("treaty-alliance");
+        textures["team-mates"] = game.Content.Load<Texture2D>("treaty-team-mates");
+        // Visual only: hourglass badge beside a plane that has flown and is grounded.
+        textures["plane-grounded"] = game.Content.Load<Texture2D>("plane-grounded");
         textures[RESOURCE_MINERAL_DEPOSITS] =  game.Content.Load<Texture2D>("gold-mining-cart");
         textures[RESOURCE_FUEL] =  game.Content.Load<Texture2D>("oil");
 

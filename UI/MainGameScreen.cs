@@ -214,6 +214,52 @@ public class MainGameScreen
         if (detailsPanelView == null)
             detailsPanelView = new DetailsPanelView(gcGame, DetailsPanel);
         detailsPanelView.drawDetailsPanel();
+        updateCountdownBadge();
+    }
+
+    // Visual only: a large countdown badge at the right of the menu bar while the execution
+    // countdown runs (Timed and Grace modes). It reads SecondsRemainingUntilExecution only.
+    // The server stops sending new values when everyone is ready early, which can leave an old
+    // number behind, so the badge shows only while the number has changed in the last 2.5 s.
+    private Label countdownBadge = null;
+    private int lastCountdownValue = -1;
+    private DateTime lastCountdownChange = DateTime.MinValue;
+
+    private void updateCountdownBadge()
+    {
+        if (countdownBadge == null)
+        {
+            countdownBadge = new Label();
+            countdownBadge.HorizontalAlignment = HorizontalAlignment.Right;
+            countdownBadge.VerticalAlignment = VerticalAlignment.Center;
+            countdownBadge.Padding = new Thickness(12, 0, 12, 0);
+            countdownBadge.Margin = new Thickness(0, 0, 4, 0);
+            countdownBadge.Visible = false;
+            if (Theme.HeadingSemi(18) != null) countdownBadge.Font = Theme.HeadingSemi(18);
+            MainGameMenuPanel.Widgets.Add(countdownBadge);
+        }
+        GameState gameState = gcGame.Client?.GameState;
+        if (gameState == null)
+        {
+            countdownBadge.Visible = false;
+            return;
+        }
+        int seconds = gameState.SecondsRemainingUntilExecution;
+        DateTime now = DateTime.Now;
+        if (seconds != lastCountdownValue)
+        {
+            lastCountdownValue = seconds;
+            lastCountdownChange = now;
+        }
+        bool running = seconds > 0 && (now - lastCountdownChange).TotalSeconds < 2.5;
+        countdownBadge.Visible = running;
+        if (!running)
+            return;
+        bool urgent = seconds <= 10;
+        bool flash = urgent && now.Millisecond < 500;
+        countdownBadge.Text = "EXECUTE IN " + seconds + "s";
+        countdownBadge.Background = new SolidBrush(urgent ? (flash ? new Color(230, 60, 50) : new Color(150, 32, 28)) : new Color(70, 58, 12));
+        countdownBadge.TextColor = urgent ? Color.White : Theme.Accent;
     }
 
     public void HideContextMenu()

@@ -36,6 +36,8 @@ public class GlobalConquestGame : Game
     public Desktop Desktop { get; set; }
     Rectangle miniMapRectangle;
     HexMapEngineAdapter hexMapEngineAdapter;
+    // Visual only: plane mission flight, warnings and result labels (see PlaneMissionFx.cs).
+    public PlaneMissionFx PlaneMissionFx { get; } = new PlaneMissionFx();
     HexMapEngineAdapter miniMapHexMapEngineAdapter;
     Texture2D viewPortBox;
     Texture2D drawPixel;
@@ -154,6 +156,7 @@ public class GlobalConquestGame : Game
         gameEvent.Ticks = DateTime.Now.Ticks;
         gameEvent.Turn = Client.GameState.CurrentTurn;
         gameEvent.Round = Client.GameState.CurrentRound;
+        PlaneMissionFx.OnGameEvent(gameEvent, identifySelf()?.FactionColor);   // visual only
         gameEvent.handleGamePlayEvent(this);
     }
 
@@ -517,6 +520,7 @@ public class GlobalConquestGame : Game
             int maxPixelsX = (int)this.MainGameScreen.MapPanel.Width - 72;
             int maxPixelsY = (int)this.MainGameScreen.MapPanel.Height - 72;
             hexMapEngineAdapter?.Process_DrawEvent(gameTime, maxPixelsX, maxPixelsY);
+            hexMapEngineAdapter?.drawPlaneMissionFx(PlaneMissionFx);   // visual only
             drawForContextMenuModes();
             if (lastSelectedUnit != null)
             {
@@ -1248,6 +1252,7 @@ public class GlobalConquestGame : Game
                 action.ReconY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): recon at " + action.ReconX + "," + action.ReconY);
+                PlaneMissionFx.Launch(this, action.Plane, action.ReconX, action.ReconY, false);   // visual only
                 ReconMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1266,6 +1271,7 @@ public class GlobalConquestGame : Game
                 action.StrikeY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): airstrike at " + action.StrikeX + "," + action.StrikeY);
+                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only
                 AirstrikeMode = false;
                 if (!IsInContextMenuMode())
                 {
@@ -1319,6 +1325,7 @@ public class GlobalConquestGame : Game
                 action.DestinationY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): paradrop at " + action.DestinationX + "," + action.DestinationY);
+                PlaneMissionFx.Launch(this, action.Plane, action.DestinationX, action.DestinationY, false);   // visual only
                 ParaDropMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1338,6 +1345,7 @@ public class GlobalConquestGame : Game
                 action.StrikeY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): kamikaze strike at " + action.StrikeX + "," + action.StrikeY);
+                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only
                 KamikazeMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1356,6 +1364,7 @@ public class GlobalConquestGame : Game
                 action.StrikeY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): dogfight near " + action.StrikeX + "," + action.StrikeY);
+                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only
                 DogfightMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1375,6 +1384,7 @@ public class GlobalConquestGame : Game
                 action.DestinationY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): transfer at " + action.DestinationX + "," + action.DestinationY);
+                PlaneMissionFx.Launch(this, action.Plane, action.DestinationX, action.DestinationY, true);   // visual only
                 TransferMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1394,6 +1404,7 @@ public class GlobalConquestGame : Game
                 action.BombY = lastSelectedHex.Y;
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("haendleLeftClick(): bombing at " + action.BombX + "," + action.BombY);
+                PlaneMissionFx.Launch(this, action.Plane, action.BombX, action.BombY, false);   // visual only
                 BombMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {

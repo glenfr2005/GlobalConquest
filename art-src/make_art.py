@@ -47,7 +47,8 @@ NEW_ASSETS = ({"health-ring-sheet"}
               | {f"{d}-tab-{v}" for d in ("northEast", "northWest", "southEast", "southWest")
                  for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
               | {f"{d}-dock-{v}" for d in ("north", "south", "northEast", "northWest", "southEast", "southWest")
-                 for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")})
+                 for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
+              | {"treaty-war", "treaty-cease-fire", "treaty-alliance", "treaty-team-mates", "plane-grounded"})
 
 
 def ring_box(r):
@@ -681,6 +682,129 @@ def plane_sprite(color):
     return down(img, (30, 26))
 
 
+# Treaty badges for the faction cards. The original icons (swords, cease-fire, alliance,
+# marriage) are black line art that vanishes on the dark cards, so each treaty gets a bold
+# symbol drawn here, in the token style: a round chip in the treaty's colour with a soft top
+# highlight, and a light symbol with an ink outline. The original PNGs are left as they are.
+TREATY_BADGES = {
+    "treaty-war": ("swords", (214, 64, 52)),
+    "treaty-cease-fire": ("flag", (88, 156, 228)),
+    "treaty-alliance": ("shields", (62, 170, 92)),
+    "treaty-team-mates": ("team", (224, 168, 44)),
+}
+
+LIGHT = (246, 247, 250)
+LIGHT_2 = (200, 208, 220)
+
+
+def _rot(pts, ang, cx, cy):
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+    return [(cx + (x - cx) * ca - (y - cy) * sa, cy + (x - cx) * sa + (y - cy) * ca) for x, y in pts]
+
+
+def _sym_swords(d):
+    cx, cy = 28, 28
+    blade = [(25.6, 10), (28, 6), (30.4, 10), (30.4, 32), (25.6, 32)]
+    guard = [(20.5, 32), (35.5, 32), (35.5, 35.6), (20.5, 35.6)]
+    grip = [(26.5, 35.6), (29.5, 35.6), (29.5, 42.5), (26.5, 42.5)]
+    for ang in (-40, 40):
+        d.polygon(P(*_rot(blade, ang, cx, cy)), fill=LIGHT)
+        d.polygon(P(*_rot(guard, ang, cx, cy)), fill=(238, 192, 72))
+        d.polygon(P(*_rot(grip, ang, cx, cy)), fill=(160, 104, 56))
+        px, py = _rot([(28, 44.5)], ang, cx, cy)[0]
+        d.ellipse(P((px - 2.6, py - 2.6), (px + 2.6, py + 2.6)), fill=(238, 192, 72))
+
+
+def _sym_flag(d):
+    # white flag of truce on a pole
+    d.rounded_rectangle(P((17, 10), (20, 47)), radius=1.2 * SS, fill=LIGHT_2)
+    d.ellipse(P((16.3, 8), (20.7, 12.4)), fill=(236, 190, 70))
+    pts = [(20, 13)]
+    for i in range(0, 21):
+        x = 20 + i * 1.0
+        pts.append((x, 13 + 1.8 * math.sin(i / 20 * 2 * math.pi)))
+    for i in range(20, -1, -1):
+        x = 20 + i * 1.0
+        pts.append((x, 30 + 1.8 * math.sin(i / 20 * 2 * math.pi)))
+    d.polygon(P(*pts), fill=LIGHT)
+
+
+def _shield(cx, top, w, h):
+    """Heater shield: flat top, straight sides, curving to a point at the bottom."""
+    right = [(cx + w / 2, top)]
+    x0, y0 = cx + w / 2, top + 0.38 * h
+    x1, y1 = cx + w / 2, top + 0.80 * h      # curve control
+    x2, y2 = cx, top + h
+    for i in range(0, 17):
+        t = i / 16
+        right.append(((1 - t) ** 2 * x0 + 2 * (1 - t) * t * x1 + t * t * x2,
+                      (1 - t) ** 2 * y0 + 2 * (1 - t) * t * y1 + t * t * y2))
+    left = [(2 * cx - x, y) for x, y in reversed(right)]
+    return right + left[1:]
+
+
+def _sym_shields(d):
+    d.polygon(P(*_shield(22, 12, 18, 26)), fill=LIGHT_2)
+    d.polygon(P(*_shield(34, 17, 18, 26)), fill=LIGHT)
+    # a band across the front shield, in the treaty colour
+    d.rectangle(P((25.6, 22), (42.4, 26)), fill=(62, 170, 92))
+
+
+def _sym_team(d):
+    # two figures, shoulder to shoulder
+    for cx, top, col in ((22, 12.5, LIGHT_2), (34, 15.5, LIGHT)):
+        d.ellipse(P((cx - 5.2, top), (cx + 5.2, top + 10.4)), fill=col)
+        d.chord(P((cx - 10, top + 12), (cx + 10, top + 34)), 180, 360, fill=col)
+
+
+SYMBOLS = {"swords": _sym_swords, "flag": _sym_flag, "shields": _sym_shields, "team": _sym_team}
+
+
+def treaty_badge(symbol, color, size=56):
+    img, d = _canvas(size, size)
+    # chip: ink edge, rim in the treaty colour, darker face, soft top highlight
+    d.ellipse(P((1, 1), (size - 1, size - 1)), fill=INK)
+    d.ellipse(P((2.6, 2.6), (size - 2.6, size - 2.6)), fill=color)
+    d.ellipse(P((5.2, 5.2), (size - 5.2, size - 5.2)), fill=shade(color, 0.40))
+    hl = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(hl).ellipse(P((10, 7), (46, 28)), fill=(255, 255, 255, 46))
+    hl = hl.filter(ImageFilter.GaussianBlur(2.0 * SS))
+    img = Image.alpha_composite(img, hl)
+    # symbol on its own layer, then an ink outline and a small drop shadow under it
+    sym = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    SYMBOLS[symbol](ImageDraw.Draw(sym))
+    alpha = sym.split()[3]
+    grown = alpha.filter(ImageFilter.MaxFilter(2 * int(1.1 * SS) + 1))
+    shadow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    shadow.putalpha(grown.point(lambda v: v * 110 // 255))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(0.8 * SS))
+    img.alpha_composite(shadow, (0, int(1.0 * SS)))
+    ink = Image.new("RGBA", img.size, INK + (0,))
+    ink.putalpha(grown)
+    img = Image.alpha_composite(img, ink)
+    img = Image.alpha_composite(img, sym)
+    # keep everything inside the chip
+    mask = Image.new("L", img.size, 0)
+    ImageDraw.Draw(mask).ellipse(P((1, 1), (size - 1, size - 1)), fill=255)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    return down(out, (size, size))
+
+
+def plane_grounded_badge():
+    """Small hourglass badge drawn beside a plane that has flown and is grounded."""
+    img, d = _canvas(16, 16)
+    d.ellipse(P((0.5, 0.5), (15.5, 15.5)), fill=INK)
+    d.ellipse(P((1.6, 1.6), (14.4, 14.4)), fill=(60, 66, 78), outline=(250, 250, 250), width=int(1.0 * SS))
+    glass = (250, 250, 250)
+    d.polygon(P((5, 4.2), (11, 4.2), (8, 8)), fill=glass)
+    d.polygon(P((8, 8), (5, 11.8), (11, 11.8)), fill=glass)
+    d.line(P((4.6, 4.2), (11.4, 4.2)), fill=glass, width=int(1.0 * SS))
+    d.line(P((4.6, 11.8), (11.4, 11.8)), fill=glass, width=int(1.0 * SS))
+    return down(img, (16, 16))
+
+
 # ----------------------------------------------------------------------------- build
 
 UNIT_KINDS = {
@@ -731,6 +855,9 @@ def build(style, units=None):
     out["grey-infantry-48x48"] = unit_token("infantry", GREY, units)
     out["grey-transport-infantry-48x48"] = unit_token("infantry", GREY, units, transport=True)
     out["health-ring-sheet"] = health_ring_sheet()
+    for name, (symbol, col) in TREATY_BADGES.items():
+        out[name] = treaty_badge(symbol, col)
+    out["plane-grounded"] = plane_grounded_badge()
     return out
 
 

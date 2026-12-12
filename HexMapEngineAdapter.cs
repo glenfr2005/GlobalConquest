@@ -164,7 +164,7 @@ class HexMapEngineAdapter
         //DrawUnits();
     }
 
-    private void drawUnitAtHex(int row, int column, string unitTypeId, Rectangle? sourceRectangle)
+    private void drawUnitAtHex(int row, int column, string unitTypeId, Rectangle? sourceRectangle, Unit? plane = null)
     {
         Vector2 currentPixelPosition = this.getCurrentPixelPosition();
         Vector2 rowColVector = new Vector2(column, row);
@@ -223,13 +223,16 @@ class HexMapEngineAdapter
         float layerDepth = LAYER_UNIT;
         if (unitTypeId.Contains(AIRPLANE))
             layerDepth = LAYER_PLANE;
+        // Visual only: a plane that has flown is grounded (TurnsUnavailable > 0); draw it dimmed
+        // with an hourglass badge so used planes stand out. Reads the value; changes nothing.
+        bool planeGrounded = plane != null && plane.TurnsUnavailable > 0;
         if (loadedTextures.units.ContainsKey(unitTypeId))
         {
             coSpriteBatch.Draw(
                                 loadedTextures.units[unitTypeId],
                                 pixelVector,
                                 sourceRectangle,
-                                Color.White,
+                                planeGrounded ? new Color(110, 110, 110) : Color.White,
                                 0.0f,
                                 Vector2.Zero,
                                 new Vector2(1.0f, 1.0f),
@@ -238,6 +241,21 @@ class HexMapEngineAdapter
                                 );
             if (!unitTypeId.Contains(AIRPLANE) && !TAG_MINI_MAP.Equals(Globals.spriteBatch?.Tag))
                 drawHealthRing(row, column, pixelVector);
+            if (planeGrounded && !TAG_MINI_MAP.Equals(Globals.spriteBatch?.Tag) &&
+                loadedTextures.textures.ContainsKey("plane-grounded"))
+            {
+                coSpriteBatch.Draw(
+                                    loadedTextures.textures["plane-grounded"],
+                                    new Vector2(pixelVector.X + 18, pixelVector.Y + 13),
+                                    null,
+                                    Color.White,
+                                    0.0f,
+                                    Vector2.Zero,
+                                    new Vector2(1.0f, 1.0f),
+                                    SpriteEffects.None,
+                                    LAYER_PLANE - 0.01f  // just above the plane
+                                    );
+            }
         }
         if (gcGame.IsShowDestinations)
         {
@@ -281,6 +299,24 @@ class HexMapEngineAdapter
                             SpriteEffects.None,
                             LAYER_UNIT - 0.01f  // just above the token, below planes
                             );
+    }
+
+    // Visual only: draws plane mission flights and their result labels over the map.
+    public void drawPlaneMissionFx(PlaneMissionFx fx)
+    {
+        if (fx == null || coSpriteBatch == null || coHexTileMap == null)
+            return;
+        Vector2 current = getCurrentPixelPosition();
+        var panel = gcGame.MainGameScreen.MapPanel;
+        Rectangle clip = new Rectangle(panel.Left + 2, panel.Top + 2,
+                                       (int)panel.Width - 4, (int)panel.Height - 4);
+        fx.Draw(coSpriteBatch,
+                (row, column) =>
+                {
+                    Vector2 p = ConvertHexToPixels(new Vector2(column, row));
+                    return new Vector2(p.X + 34 - current.X, p.Y + 33 - current.Y);
+                },
+                clip, loadedTextures.units, loadedTextures.textures);
     }
 
     private Player identifySelf()
@@ -803,7 +839,10 @@ class HexMapEngineAdapter
         if (unit != null && unit.StrengthPoints > 0)
         {
             string unitTypeId = unit.Color + "-" + unit.UnitType;
-            if (DECOY_COMMAND_CENTER.Equals(unit.UnitType) && player == null && !player.FactionColor.Equals(unit.Color))
+            // Visual only: the decoy's "D" token shows only to the faction that built it (and observers);
+            // everyone else sees an ordinary command center. (The old test, player == null && ...,
+            // could never be true, so opponents saw the decoy.)
+            if (DECOY_COMMAND_CENTER.Equals(unit.UnitType) && !isObserver && (player == null || !unit.Color.Equals(player.FactionColor)))
             {
                 unitTypeId = unit.Color + "-" + COMMAND_CENTER;
             }
@@ -834,7 +873,7 @@ class HexMapEngineAdapter
                 if (unit.Airplane != null && gcGame.IsShowAirplanes)
                 {
                     //Globals.Log("DrawUnits(): plane found on unit");
-                    drawUnitAtHex(liY, liX, unit.Color + "-plane", planeRectangle);
+                    drawUnitAtHex(liY, liX, unit.Color + "-plane", planeRectangle, unit.Airplane);
                 }
             }
             //if (unit.IsAttacked)
@@ -851,7 +890,7 @@ class HexMapEngineAdapter
                 if (plane != null && gcGame.IsShowAirplanes)
                 {
                     //Globals.Log("DrawUnits(): plane found on hex");
-                    drawUnitAtHex(liY, liX, unitTypeId, planeRectangle);
+                    drawUnitAtHex(liY, liX, unitTypeId, planeRectangle, plane);
                 }
             }
         }        
