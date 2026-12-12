@@ -107,7 +107,6 @@ public class BurbUnitWindow
         grid.ColumnsProportions.Add(new Proportion(ProportionType.Pixels, 80));  // resource
         grid.ColumnsProportions.Add(new Proportion(ProportionType.Auto)); // buttons
 
-        window.Content = grid;
         int costValue = 0;
         Dictionary<int, int> costByRow = new Dictionary<int, int>();
         Dictionary<int, string> resourceByRow = new Dictionary<int, string>();
@@ -116,18 +115,16 @@ public class BurbUnitWindow
         List<int> seaUnitRows = new List<int>();
         Dictionary<int, string> unitTypeByRow = new Dictionary<int, string>();
         int rowIndex = 0;
-        Label cityLabel = styledLabel(burb.Name, Theme.Text, Theme.Heading(24));
-        Grid.SetRow(cityLabel, rowIndex);
-        Grid.SetColumnSpan(cityLabel, 3);
-        grid.Widgets.Add(cityLabel);
-        rowIndex++;
+        // City name and money sit above the table (spanning them across grid columns left an
+        // empty band under the column headings).
+        VerticalStackPanel layout = new VerticalStackPanel { Spacing = 4, Padding = new Thickness(6, 4, 6, 0) };
+        layout.Widgets.Add(styledLabel(burb.Name, Theme.Text, Theme.Heading(24)));
         HorizontalStackPanel money = new HorizontalStackPanel { Spacing = 8, Margin = new Thickness(0, 0, 0, 6) };
         money.Widgets.Add(statTile("TREASURY", "" + faction.Money));
         money.Widgets.Add(statTile("CITY BALANCE", "" + burb.Money));
-        Grid.SetRow(money, rowIndex);
-        Grid.SetColumnSpan(money, 4);
-        grid.Widgets.Add(money);
-        rowIndex++;
+        layout.Widgets.Add(money);
+        layout.Widgets.Add(grid);
+        window.Content = layout;
 
         addHeaderToGrid(grid, rowIndex, 0, "UNIT");
         addHeaderToGrid(grid, rowIndex, 1, "COST");

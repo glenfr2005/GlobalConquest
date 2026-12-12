@@ -213,9 +213,10 @@ class HexMapEngineAdapter
             pixelVector.Y += 9;
         }
         if (!TAG_MINI_MAP.Equals(Globals.spriteBatch?.Tag) &&
-            (pixelVector.X + Global.ACTUAL_TILE_WIDTH_IN_PIXELS > gcGame.MainGameScreen.MapPanel.Left + gcGame.MainGameScreen.MapPanel.Width ||
-            pixelVector.Y + Global.ACTUAL_TILE_HEIGHT_IN_PIXELS > gcGame.MainGameScreen.MapPanel.Top + gcGame.MainGameScreen.MapPanel.Height) ||
-            pixelVector.Y < Global.Y_VIEW_OFFSET_PIXELS / 2
+            // Visual only: skip only what is wholly outside the panel; the scissor clip trims the rest.
+            (pixelVector.X > gcGame.MainGameScreen.MapPanel.Left + gcGame.MainGameScreen.MapPanel.Width ||
+            pixelVector.Y > gcGame.MainGameScreen.MapPanel.Top + gcGame.MainGameScreen.MapPanel.Height) ||
+            pixelVector.Y < Global.Y_VIEW_OFFSET_PIXELS / 2 - Global.ACTUAL_TILE_HEIGHT_IN_PIXELS   // visual only: partly visible top row too (clipped)
             )
         {
             return;
@@ -739,7 +740,7 @@ class HexMapEngineAdapter
 
                     if ((Global.X_MAX_PIXELS < 0 || tmpCalculatedMapTileX < Global.X_MAX_PIXELS) &&
                         (Global.Y_MAX_PIXELS < 0 || tmpCalculatedMapTileY < Global.Y_MAX_PIXELS) &&
-                         tmpCalculatedMapTileY >= Global.Y_VIEW_OFFSET_PIXELS)
+                         tmpCalculatedMapTileY >= Global.Y_VIEW_OFFSET_PIXELS - HexMapEngine.Structures.Global.ACTUAL_TILE_HEIGHT_IN_PIXELS)   // visual only: partly visible top row too (clipped)
                     {
                         loHexTile.PixelX = liCalculatedMapTileX;
                         loHexTile.PixelY = liCalculatedMapTileY;
@@ -949,9 +950,10 @@ class HexMapEngineAdapter
         pixelVector.Y += 19 - currentPixelPosition.Y;
 
         if (!TAG_MINI_MAP.Equals(Globals.spriteBatch?.Tag) &&
-            (pixelVector.X + Global.ACTUAL_TILE_WIDTH_IN_PIXELS > gcGame.MainGameScreen.MapPanel.Left + gcGame.MainGameScreen.MapPanel.Width ||
-            pixelVector.Y + Global.ACTUAL_TILE_HEIGHT_IN_PIXELS > gcGame.MainGameScreen.MapPanel.Top + gcGame.MainGameScreen.MapPanel.Height) ||
-            pixelVector.Y < Global.Y_VIEW_OFFSET_PIXELS / 2
+            // Visual only: skip only what is wholly outside the panel; the scissor clip trims the rest.
+            (pixelVector.X > gcGame.MainGameScreen.MapPanel.Left + gcGame.MainGameScreen.MapPanel.Width ||
+            pixelVector.Y > gcGame.MainGameScreen.MapPanel.Top + gcGame.MainGameScreen.MapPanel.Height) ||
+            pixelVector.Y < Global.Y_VIEW_OFFSET_PIXELS / 2 - Global.ACTUAL_TILE_HEIGHT_IN_PIXELS   // visual only: partly visible top row too (clipped)
             )
         {
             //Globals.Log("DrawResourceAtMapHex(): return2");
@@ -1154,9 +1156,10 @@ class HexMapEngineAdapter
             pixelVector.Y += 0;
         }
         if (!TAG_MINI_MAP.Equals(Globals.spriteBatch?.Tag) &&
-            (pixelVector.X + Global.ACTUAL_TILE_WIDTH_IN_PIXELS > gcGame.MainGameScreen.MapPanel.Left + gcGame.MainGameScreen.MapPanel.Width ||
-            pixelVector.Y + Global.ACTUAL_TILE_HEIGHT_IN_PIXELS > gcGame.MainGameScreen.MapPanel.Top + gcGame.MainGameScreen.MapPanel.Height) ||
-            pixelVector.Y < Global.Y_VIEW_OFFSET_PIXELS / 2
+            // Visual only: skip only what is wholly outside the panel; the scissor clip trims the rest.
+            (pixelVector.X > gcGame.MainGameScreen.MapPanel.Left + gcGame.MainGameScreen.MapPanel.Width ||
+            pixelVector.Y > gcGame.MainGameScreen.MapPanel.Top + gcGame.MainGameScreen.MapPanel.Height) ||
+            pixelVector.Y < Global.Y_VIEW_OFFSET_PIXELS / 2 - Global.ACTUAL_TILE_HEIGHT_IN_PIXELS   // visual only: partly visible top row too (clipped)
             )
         {
             return;

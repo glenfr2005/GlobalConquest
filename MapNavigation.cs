@@ -139,9 +139,22 @@ public class MapNavigation
         return false;
     }
 
+    // True only while a text box that is actually on screen has the keyboard. (A hidden screen's
+    // text box can keep the focus after that screen is closed.)
     private bool typingInTextBox()
     {
         Desktop? desktop = gcGame.MainGameScreen?.grid?.Desktop;
-        return desktop?.FocusedKeyboardWidget is TextBox;
+        if (desktop?.FocusedKeyboardWidget is not TextBox textBox)
+            return false;
+        Widget? w = textBox;
+        while (w != null)
+        {
+            if (!w.Visible)
+                return false;
+            if (w.Parent == null)
+                return desktop.Widgets.Contains(w);
+            w = w.Parent;
+        }
+        return false;
     }
 }

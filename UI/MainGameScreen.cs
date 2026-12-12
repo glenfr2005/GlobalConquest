@@ -240,6 +240,7 @@ public class MainGameScreen
     // The server stops sending new values when everyone is ready early, which can leave an old
     // number behind, so the badge shows only while the number has changed in the last 2.5 s.
     private Label countdownBadge = null;
+    public bool IsCountdownRunning { get; private set; }
     private int lastCountdownValue = -1;
     private DateTime lastCountdownChange = DateTime.MinValue;
 
@@ -269,7 +270,9 @@ public class MainGameScreen
             lastCountdownValue = seconds;
             lastCountdownChange = now;
         }
-        bool running = seconds > 0 && (now - lastCountdownChange).TotalSeconds < 2.5;
+        bool running = seconds > 0 && (now - lastCountdownChange).TotalSeconds < 2.5 &&
+                       GAME_PHASE_PLAN.Equals(gameState.CurrentPhase);   // not once execution has begun
+        IsCountdownRunning = running;
         countdownBadge.Visible = running;
         if (!running)
             return;

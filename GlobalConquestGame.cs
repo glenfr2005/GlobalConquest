@@ -516,10 +516,9 @@ public class GlobalConquestGame : Game
                     float xZoom = (float)MainGameScreen.MiniMapPanel.Width / xPixels;
                     float yZoom = (float)MainGameScreen.MiniMapPanel.Height / yPixels;
 
-                    if (yPixels > xPixels)
-                        miniMapCamera.Zoom = yZoom;
-                    else
-                        miniMapCamera.Zoom = xZoom;
+                    // Visual only: fit the whole world in the panel both ways (the zoom used to follow
+                    // the world's longer side, which cut the map off in some panel shapes).
+                    miniMapCamera.Zoom = Math.Min(xZoom, yZoom);
                     //Globals.Log("zoom=" + miniMapCamera.Zoom + ", miniMap width=" + MainGameScreen.miniMapPanel.Width + ", width=" + Globals.WIDTH);
                     miniMapCamera.Position = v2;
                     this.shouldDrawMiniMap = true;
@@ -536,8 +535,10 @@ public class GlobalConquestGame : Game
             GraphicsDevice.ScissorRectangle = new Rectangle(MainGameScreen.MapPanel.Left + 2, MainGameScreen.MapPanel.Top + 2,
                 (int)MainGameScreen.MapPanel.Width - 4, (int)MainGameScreen.MapPanel.Height - 4);
             Globals.spriteBatch?.Begin(SpriteSortMode.BackToFront, null, null, null, mapScissor, null, transformMatrix: camera.GetViewMatrix());
-            int maxPixelsX = (int)this.MainGameScreen.MapPanel.Width - 72;
-            int maxPixelsY = (int)this.MainGameScreen.MapPanel.Height - 72;
+            // Visual only: draw tiles that are partly inside the map panel too (the scissor clip
+            // trims them); only whole tiles were drawn before, leaving black strips at the edges.
+            int maxPixelsX = this.MainGameScreen.MapPanel.Left + (int)this.MainGameScreen.MapPanel.Width;
+            int maxPixelsY = this.MainGameScreen.MapPanel.Top + (int)this.MainGameScreen.MapPanel.Height;
             hexMapEngineAdapter?.Process_DrawEvent(gameTime, maxPixelsX, maxPixelsY);
             hexMapEngineAdapter?.drawPlaneMissionFx(PlaneMissionFx, CombatFx);   // visual only
             drawForContextMenuModes();
@@ -711,16 +712,10 @@ public class GlobalConquestGame : Game
             {
                 scaleFactor = xScaleFactor;
             }
-            if (yPixels >= xPixels)
-            {
-                scaleFactor = yScaleFactor;
-                xOrigin = ((int)MainGameScreen.MiniMapPanel.Width - (int)(xPixels / scaleFactor)) / 2;
-            }
-            else
-            {
-                scaleFactor = xScaleFactor;
-                yOrigin = ((int)MainGameScreen.MiniMapPanel.Height - (int)(yPixels / scaleFactor)) / 2;
-            }
+            // Visual only: same fit-both-ways scale as the mini-map camera, centred both ways.
+            scaleFactor = Math.Max(xScaleFactor, yScaleFactor);
+            xOrigin = ((int)MainGameScreen.MiniMapPanel.Width - (int)(xPixels / scaleFactor)) / 2;
+            yOrigin = ((int)MainGameScreen.MiniMapPanel.Height - (int)(yPixels / scaleFactor)) / 2;
             //Globals.Log("drawMiniMap(): xOrigin=" + xOrigin +
             //    ", yOrigin=" + yOrigin +
             //    ", scaleFactor=" + scaleFactor +
@@ -1135,22 +1130,19 @@ public class GlobalConquestGame : Game
 
     private Vector2 ConvertMiniMapToWorld(Vector2 miniMapPosition)
     {
+        // Navigation fix: invert the mini-map camera (centre + zoom), so a click lands where it
+        // points even when the world doesn't fill the whole mini-map (it used to assume it did).
+        if (miniMapCamera != null && miniMapCamera.Zoom > 0)
+        {
+            Vector2 fromCentre = miniMapPosition - new Vector2(miniMapRectangle.Width / 2f, miniMapRectangle.Height / 2f);
+            return fromCentre / miniMapCamera.Zoom + miniMapCamera.Position;
+        }
         Vector2 centerVector = hexMapEngineAdapter.getPixelCenter();
-        // Assuming a world size of 4000x4000 units and a minimap of 200x200 pixels
         int worldWidth = (int)centerVector.X * 2;
         int worldHeight = (int)centerVector.Y * 2;
-
-        // Calculate the scale factor
         float scaleX = (float)worldWidth / miniMapRectangle.Width;
         float scaleY = (float)worldHeight / miniMapRectangle.Height;
-
-        //Globals.Log("worldHeight=" + worldHeight + ", worldWidth=" + worldWidth + ", scaleX=" + scaleX + ", scaleY=" + scaleY);
-
-        // Convert minimap pixel coordinates to world units
-        float worldX = miniMapPosition.X * scaleX;
-        float worldY = miniMapPosition.Y * scaleY;
-
-        return new Vector2(worldX, worldY);
+        return new Vector2(miniMapPosition.X * scaleX, miniMapPosition.Y * scaleY);
     }
 
     private Vector2 ConvertWorldToMinimap(Vector2 worldPosition, Rectangle miniMapRect, Rectangle worldRect)
@@ -1374,9 +1366,9 @@ public class GlobalConquestGame : Game
                 action.Plane = previousSelectedPlane;
                 action.ReconX = lastSelectedHex.X;
                 action.ReconY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.ReconX, action.ReconY, false);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): recon at " + action.ReconX + "," + action.ReconY);
-                PlaneMissionFx.Launch(this, action.Plane, action.ReconX, action.ReconY, false);   // visual only
                 ReconMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1393,9 +1385,9 @@ public class GlobalConquestGame : Game
                 action.Plane = previousSelectedPlane;
                 action.StrikeX = lastSelectedHex.X;
                 action.StrikeY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): airstrike at " + action.StrikeX + "," + action.StrikeY);
-                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only
                 AirstrikeMode = false;
                 if (!IsInContextMenuMode())
                 {
@@ -1447,9 +1439,9 @@ public class GlobalConquestGame : Game
                 action.ParaTrooper = ParaTrooper;
                 action.DestinationX = lastSelectedHex.X;
                 action.DestinationY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.DestinationX, action.DestinationY, false);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): paradrop at " + action.DestinationX + "," + action.DestinationY);
-                PlaneMissionFx.Launch(this, action.Plane, action.DestinationX, action.DestinationY, false);   // visual only
                 ParaDropMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1467,9 +1459,9 @@ public class GlobalConquestGame : Game
                 action.Plane = previousSelectedPlane;
                 action.StrikeX = lastSelectedHex.X;
                 action.StrikeY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): kamikaze strike at " + action.StrikeX + "," + action.StrikeY);
-                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only
                 KamikazeMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1486,9 +1478,9 @@ public class GlobalConquestGame : Game
                 action.Plane = previousSelectedPlane;
                 action.StrikeX = lastSelectedHex.X;
                 action.StrikeY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): dogfight near " + action.StrikeX + "," + action.StrikeY);
-                PlaneMissionFx.Launch(this, action.Plane, action.StrikeX, action.StrikeY, false);   // visual only
                 DogfightMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1506,9 +1498,9 @@ public class GlobalConquestGame : Game
                 action.Plane = previousSelectedPlane;
                 action.DestinationX = lastSelectedHex.X;
                 action.DestinationY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.DestinationX, action.DestinationY, true);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("handleLeftClick(): transfer at " + action.DestinationX + "," + action.DestinationY);
-                PlaneMissionFx.Launch(this, action.Plane, action.DestinationX, action.DestinationY, true);   // visual only
                 TransferMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {
@@ -1526,9 +1518,9 @@ public class GlobalConquestGame : Game
                 action.Plane = previousSelectedPlane;
                 action.BombX = lastSelectedHex.X;
                 action.BombY = lastSelectedHex.Y;
+                PlaneMissionFx.Launch(this, action.Plane, action.BombX, action.BombY, false);   // visual only (checked before sending, so the server's reply can't race it)
                 Client.SendAction(Client.ClientIdentifier, action);
                 Globals.Log("haendleLeftClick(): bombing at " + action.BombX + "," + action.BombY);
-                PlaneMissionFx.Launch(this, action.Plane, action.BombX, action.BombY, false);   // visual only
                 BombMode = false;
                 if (!IsInContextMenuMode() && lastSelectedHex != null)
                 {

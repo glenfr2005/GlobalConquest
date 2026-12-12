@@ -60,8 +60,10 @@ public class PlaneMissionFx
             MapHex targetHex = map.Hexes[targetY, targetX];
             if (planeHex == null || targetHex == null)
                 return;
+            // The plane may sit on the hex or on the unit there (a carrier or command center); the
+            // client's unit lookup by id is not always filled, so look in all three places.
             Unit? parent = planeType.getParentUnit(map, plane);
-            Unit? current = parent != null ? parent.Airplane : planeHex.Airplane;
+            Unit? current = planeHex.Airplane ?? planeHex.getUnit()?.Airplane ?? parent?.Airplane;
 
             Flight flight = new Flight
             {
@@ -69,9 +71,10 @@ public class PlaneMissionFx
                 Color = plane.Color ?? "", ReturnsHome = !isTransfer, Start = DateTime.Now
             };
             // The same checks the server makes before it silently drops an order.
+            // Warn only when sure; if the plane can't be found here, just show the flight.
             string? problem = null;
-            if (current == null || current.StrengthPoints <= 0)
-                problem = "NO PLANE HERE";
+            if (current == null)
+                problem = null;
             else if (current.TurnsUnavailable > 0)
                 problem = "GROUNDED " + Math.Ceiling(current.TurnsUnavailable) + (Math.Ceiling(current.TurnsUnavailable) == 1 ? " TURN" : " TURNS");
             else if (isTransfer ? map.calculateDistance(planeHex, targetHex) >= planeType.longRangeHexes
@@ -203,8 +206,12 @@ public class PlaneMissionFx
                     Vector2 size = font.MeasureString(f.Result);
                     float rise = (float)Math.Min(age, 0.3) * 20f;
                     Vector2 box = new Vector2(at.X - size.X / 2f - 6, at.Y - 50 - rise);
+                    // Near the top edge the label goes below the hex instead; keep it inside the map.
+                    if (box.Y < clip.Y + 4)
+                        box.Y = at.Y + 30 + rise;
+                    box.X = Math.Clamp(box.X, clip.X + 4, Math.Max(clip.X + 4, clip.Right - size.X - 16));
                     Rectangle bg = new Rectangle((int)box.X, (int)box.Y, (int)size.X + 12, (int)size.Y + 4);
-                    if (clip.Contains(bg))
+                    if (clip.Intersects(bg))
                     {
                         spriteBatch.Draw(pixel, new Rectangle(bg.X - 1, bg.Y - 1, bg.Width + 2, bg.Height + 2), null, f.ResultColor * alpha, 0f, Vector2.Zero, SpriteEffects.None, 0.07f);
                         spriteBatch.Draw(pixel, bg, null, new Color(16, 19, 25) * (0.92f * alpha), 0f, Vector2.Zero, SpriteEffects.None, 0.06f);

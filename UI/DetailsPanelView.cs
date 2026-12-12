@@ -195,7 +195,7 @@ public class DetailsPanelView
         Grid.SetColumn(phaseRoundLabel, 1);
         header.Widgets.Add(phaseRoundLabel);
         stackPanel.Widgets.Add(header);
-        if (gameState.SecondsRemainingUntilExecution > 0)
+        if (gameState.SecondsRemainingUntilExecution > 0 && gcGame.MainGameScreen.IsCountdownRunning)   // only a live countdown
             stackPanel.Widgets.Add(label("Countdown: " + gameState.SecondsRemainingUntilExecution + "s", Theme.Muted, 12));
 
         // Picture card: the hex as drawn on the map, with the place details beside it.
