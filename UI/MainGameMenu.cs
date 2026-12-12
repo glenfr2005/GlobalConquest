@@ -352,6 +352,7 @@ public class MainGameMenu
             {
                 Title = "Save Game in Progress"
             };
+            FormKit.MessageCard(window, true);   // visual only
             window.ShowModal(mainGameScreen.grid.Desktop);
 
         };
@@ -395,6 +396,7 @@ public class MainGameMenu
             {
                 Title = "Load Game in Progress"
             };
+            FormKit.MessageCard(window, true);   // visual only
             window.ShowModal(mainGameScreen.grid.Desktop);
 
         };

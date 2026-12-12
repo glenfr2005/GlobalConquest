@@ -317,6 +317,7 @@ class HexMapEngineAdapter
                     return new Vector2(p.X + 34 - current.X, p.Y + 33 - current.Y);
                 },
                 clip, loadedTextures.units, loadedTextures.textures);
+        drawMapOverlays(clip);
         combatFx?.Draw(coSpriteBatch,
                 (row, column) =>
                 {
@@ -324,6 +325,112 @@ class HexMapEngineAdapter
                     return new Vector2(p.X + 34 - current.X, p.Y + 33 - current.Y);
                 },
                 clip, loadedTextures.textures);
+    }
+
+    // ------------------------------------------------------------------ visual only: overlays
+    // The selected hex gets a pulsing outline in your team colour, the hex under the pointer a
+    // faint one, and a banner announces a new turn or the start of execution.
+    private string? bannerText;
+    private DateTime bannerStart = DateTime.MinValue;
+    private int lastSeenTurn = -1;
+    private string? lastSeenPhase;
+    private Texture2D? overlayPixel;
+    private const double BANNER_SECONDS = 2.2;
+
+    private void drawMapOverlays(Rectangle clip)
+    {
+        if (overlayPixel == null)
+        {
+            overlayPixel = new Texture2D(coSpriteBatch.GraphicsDevice, 1, 1);
+            overlayPixel.SetData(new[] { Color.White });
+        }
+        Vector2 current = getCurrentPixelPosition();
+        Player? me = identifySelf();
+        Color team = teamColor(me?.FactionColor);
+        Map? map = gcGame.Client?.GameState?.Map;
+        if (map != null && loadedTextures.textures.ContainsKey("hex-outline-white"))
+        {
+            Texture2D outlineTexture = loadedTextures.textures["hex-outline-white"];
+            // hover
+            Vector2 hover = gcGame.mouseOverVector;
+            Point mouse = gcGame.GameControl.currentMouseState.Position;
+            if (clip.Contains(mouse) && hover.X >= 0 && hover.Y >= 0 && hover.X < map.X && hover.Y < map.Y)
+            {
+                Vector2 p = ConvertHexToPixels(new Vector2((int)hover.X, (int)hover.Y));
+                Vector2 at = new Vector2(p.X - current.X, p.Y - current.Y);
+                coSpriteBatch.Draw(outlineTexture, at, null, Color.White * 0.32f, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0.545f);
+            }
+            // selection
+            MapHex? selected = gcGame.lastSelectedHex;
+            if (selected != null && selected.X >= 0 && selected.Y >= 0 && selected.X < map.X && selected.Y < map.Y)
+            {
+                float pulse = 0.65f + 0.35f * (float)Math.Sin(DateTime.Now.TimeOfDay.TotalSeconds * 5.0);
+                Vector2 p = ConvertHexToPixels(new Vector2(selected.X, selected.Y));
+                Vector2 at = new Vector2(p.X - current.X, p.Y - current.Y);
+                coSpriteBatch.Draw(outlineTexture, at, null, team * pulse, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0.54f);
+            }
+        }
+        drawTurnBanner(clip);
+    }
+
+    private static Color teamColor(string? color)
+    {
+        switch (color)
+        {
+            case AMBER: return GlobalConquest.UI.Theme.Amber;
+            case OCHER: return GlobalConquest.UI.Theme.Ocher;
+            case MAGENTA: return GlobalConquest.UI.Theme.Magenta;
+            case CYAN: return GlobalConquest.UI.Theme.Cyan;
+            default: return Color.White;
+        }
+    }
+
+    private void drawTurnBanner(Rectangle clip)
+    {
+        GameState? gameState = gcGame.Client?.GameState;
+        if (gameState == null)
+            return;
+        int turn = gameState.CurrentTurn;
+        string phase = gameState.CurrentPhase ?? "";
+        if (phase != FACTION_STATUS_DISCONNECTED && (turn != lastSeenTurn || phase != lastSeenPhase))
+        {
+            bool first = lastSeenPhase == null;
+            lastSeenTurn = turn;
+            lastSeenPhase = phase;
+            if (!first)
+            {
+                if (phase == GAME_PHASE_PLAN)
+                    bannerText = "TURN " + (turn + 1) + "  ·  PLAN YOUR MOVES";
+                else if (phase == "execution")
+                    bannerText = "EXECUTING TURN " + (turn + 1);
+                else
+                    bannerText = null;
+                bannerStart = DateTime.Now;
+            }
+        }
+        if (bannerText == null || overlayPixel == null)
+            return;
+        double t = (DateTime.Now - bannerStart).TotalSeconds;
+        if (t > BANNER_SECONDS)
+        {
+            bannerText = null;
+            return;
+        }
+        var font = GlobalConquest.UI.Theme.Heading(34);
+        if (font == null)
+            return;
+        float alpha = (float)Math.Clamp(Math.Min(t / 0.2, (BANNER_SECONDS - t) / 0.5), 0.0, 1.0);
+        Vector2 size = font.MeasureString(bannerText);
+        int bandHeight = (int)size.Y + 18;
+        int bandTop = clip.Y + 40;
+        Rectangle band = new Rectangle(clip.X, bandTop, clip.Width, bandHeight);
+        bool executing = lastSeenPhase == "execution";
+        Color accent = executing ? new Color(240, 120, 50) : GlobalConquest.UI.Theme.Accent;
+        coSpriteBatch.Draw(overlayPixel, band, null, new Color(12, 14, 19) * (0.78f * alpha), 0f, Vector2.Zero, SpriteEffects.None, 0.031f);
+        coSpriteBatch.Draw(overlayPixel, new Rectangle(band.X, band.Y, band.Width, 2), null, accent * alpha, 0f, Vector2.Zero, SpriteEffects.None, 0.030f);
+        coSpriteBatch.Draw(overlayPixel, new Rectangle(band.X, band.Bottom - 2, band.Width, 2), null, accent * alpha, 0f, Vector2.Zero, SpriteEffects.None, 0.030f);
+        Vector2 textPos = new Vector2(clip.X + (clip.Width - size.X) / 2f, bandTop + 9);
+        font.DrawText(coSpriteBatch, bannerText, textPos, accent * alpha, 0f, Vector2.Zero, null, 0.029f);
     }
 
     private Player identifySelf()

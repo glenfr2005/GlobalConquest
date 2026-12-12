@@ -87,6 +87,7 @@ public class MainGameScreen
         DetailsPanel.Padding = new Thickness(8, 6, 8, 6);
 
         game.Window.ClientSizeChanged += Window_ClientSizeChanged;
+        relayout();   // visual only: menu-bar-aware layout from the start
         MainGameMenu = new MainGameMenu(this);
 
     }
@@ -171,22 +172,38 @@ public class MainGameScreen
             }
             return;
         }
-        if (game.Window.ClientBounds.Width > 1000)
-        {
-            MapPanel.Width = game.Window.ClientBounds.Width - 250;
-            MapPanel.Height = game.Window.ClientBounds.Height;
-            FactionsPanel.Left = (int)MapPanel.Width;
-            MiniMapPanel.Left = (int)MapPanel.Width;
-            DetailsPanel.Left = (int)MapPanel.Width;
+        relayout();
+    }
 
-            FactionsPanel.Height = 200; //game.Window.ClientBounds.Height / 3;
-            MiniMapPanel.Height = game.Window.ClientBounds.Height / 3;
-            DetailsPanel.Height = game.Window.ClientBounds.Height - FactionsPanel.Height - MiniMapPanel.Height;
+    // Visual only: lay the screen out for the current window size. The side column stays 250
+    // wide at the right edge; the map takes the rest. Heights leave room for the 24 px menu bar
+    // (they used to add up to the whole window height and run 24 px past the bottom), the menu
+    // bar follows the window width, and small windows are handled too (the old code skipped
+    // anything 1000 px wide or less).
+    public void relayout()
+    {
+        int width = game.Window.ClientBounds.Width;
+        int height = game.Window.ClientBounds.Height;
+        if (width <= 0 || height <= 0)
+            return;
+        int menuHeight = MainGameMenuPanel.Height ?? 24;
+        int side = 250;
+        int available = Math.Max(height - menuHeight, 300);
 
-            MiniMapPanel.Top = (int)MainGameMenuPanel.Height + (int)FactionsPanel.Height;
-            DetailsPanel.Top = (int)MainGameMenuPanel.Height + (int)FactionsPanel.Height + (int)MiniMapPanel.Height;
-        }
+        MainGameMenuPanel.Width = width;
+        MapPanel.Width = Math.Max(width - side, 320);
+        MapPanel.Height = available;
+        FactionsPanel.Left = (int)MapPanel.Width;
+        MiniMapPanel.Left = (int)MapPanel.Width;
+        DetailsPanel.Left = (int)MapPanel.Width;
 
+        FactionsPanel.Height = 200;
+        int miniMap = Math.Clamp(height / 3, 120, Math.Max(120, available - 200 - 220));
+        MiniMapPanel.Height = miniMap;
+        DetailsPanel.Height = Math.Max(available - 200 - miniMap, 120);
+
+        MiniMapPanel.Top = menuHeight + (int)FactionsPanel.Height;
+        DetailsPanel.Top = menuHeight + (int)FactionsPanel.Height + (int)MiniMapPanel.Height;
     }
 
     public bool IsContextMenuVisible()
@@ -296,6 +313,7 @@ public class MainGameScreen
         {
             Title = message
         };
+        FormKit.MessageCard(window, true);   // visual only
         window.ShowModal(grid.Desktop);
     }
 
@@ -305,6 +323,7 @@ public class MainGameScreen
         {
             Title = message
         };
+        FormKit.MessageCard(window, false);   // visual only
         window.Show(grid.Desktop);
         Thread timedWindowCloseThread = new Thread(() => timedWindowClose(window, seconds, null));
         timedWindowCloseThread.IsBackground = true;

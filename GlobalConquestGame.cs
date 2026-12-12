@@ -490,6 +490,16 @@ public class GlobalConquestGame : Game
                 {
                     miniMapRectangle = new Rectangle(MainGameScreen.MiniMapPanel.Left, MainGameScreen.MiniMapPanel.Top,
                         (int)MainGameScreen.MiniMapPanel.Width, (int)MainGameScreen.MiniMapPanel.Height);
+                    // Visual only: after a window resize, give the mini-map a drawing surface of its new size.
+                    if (miniMapRenderTarget2D != null &&
+                        (miniMapRenderTarget2D.Width != miniMapRectangle.Width || miniMapRenderTarget2D.Height != miniMapRectangle.Height) &&
+                        miniMapRectangle.Width > 0 && miniMapRectangle.Height > 0)
+                    {
+                        miniMapRenderTarget2D.Dispose();
+                        miniMapRenderTarget2D = new RenderTarget2D(GraphicsDevice, miniMapRectangle.Width, miniMapRectangle.Height,
+                                                                   false, SurfaceFormat.Color, DepthFormat.None);
+                        this.shouldDrawMiniMap = true;
+                    }
                     // Create the minimap on the render target
                     GraphicsDevice.SetRenderTarget(miniMapRenderTarget2D);
                 }
