@@ -231,6 +231,30 @@ public static class FormKit
         Restyle(body);
     }
 
+    /// <summary>
+    /// Visual only: gives Myra's built-in dialogs (the Save / Load file browser) the same look as
+    /// the game's own windows: themed inputs and buttons, OK as the main button, an accent line
+    /// on top. What the dialog does is unchanged.
+    /// </summary>
+    public static void ThemeDialog(Dialog dialog)
+    {
+        dialog.Border = new SolidBrush(Theme.Accent);
+        dialog.BorderThickness = new Thickness(0, 3, 0, 0);
+        Restyle(dialog.Content);
+        if (dialog.ButtonOk != null)
+        {
+            dialog.ButtonOk.Background = new SolidBrush(Theme.MenuSelect);
+            dialog.ButtonOk.Border = null;
+            dialog.ButtonOk.BorderThickness = new Thickness(0);
+            dialog.ButtonOk.Padding = new Thickness(14, 3, 14, 2);
+        }
+        if (dialog.ButtonCancel != null)
+        {
+            Restyle(dialog.ButtonCancel);
+            dialog.ButtonCancel.Padding = new Thickness(14, 3, 14, 2);
+        }
+    }
+
     public static void Restyle(Widget? widget)
     {
         switch (widget)

@@ -49,7 +49,8 @@ NEW_ASSETS = ({"health-ring-sheet"}
               | {f"{d}-dock-{v}" for d in ("north", "south", "northEast", "northWest", "southEast", "southWest")
                  for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
               | {"treaty-war", "treaty-cease-fire", "treaty-alliance", "treaty-team-mates", "plane-grounded",
-                 "fx-burst", "hex-outline-white"})
+                 "fx-burst", "hex-outline-white"}
+              | {f"{c}-dug-in-infantry-48x48" for c in ("amber", "cyan", "magenta", "ocher", "grey")})
 
 
 def ring_box(r):
@@ -607,7 +608,7 @@ def badge(d, cx, cy, r, text, fill, fg, size):
     d.text((cx * SS, cy * SS + 0.3 * SS), text, font=font, fill=fg, anchor="mm")
 
 
-def unit_token(kind, color, style, transport=False, decoy=False):
+def unit_token(kind, color, style, transport=False, decoy=False, dug_in=False):
     img, d = _canvas(48, 48)
     fill = color
     rim = shade(color, 0.62)
@@ -646,6 +647,16 @@ def unit_token(kind, color, style, transport=False, decoy=False):
         badge(d, 38.5, 38.5, 6.6, "T", INK, fill, 8.5)
     if decoy:
         badge(d, 38.5, 9.5, 6.6, "D", (250, 250, 250), INK, 8.5)
+    if dug_in:
+        # a two-row sandbag wall across the lower face: the unit has dug in
+        bag, bag_dark = (222, 198, 146), (160, 132, 86)
+        rows = ((TOKEN_C + 9.6, (-12.6, -4.2, 4.2, 12.6)), (TOKEN_C + 4.4, (-8.4, 0.0, 8.4)))
+        for cy, xs in rows:
+            for dx in xs:
+                cx = TOKEN_C + dx
+                d.rounded_rectangle(P((cx - 4.5, cy - 2.9), (cx + 4.5, cy + 2.9)), radius=2.4 * SS,
+                                    fill=bag, outline=INK, width=int(0.9 * SS))
+                d.line(P((cx - 2.6, cy + 1.0), (cx + 2.6, cy + 1.0)), fill=bag_dark, width=int(0.7 * SS))
     return down(img, (48, 48))
 
 
@@ -934,6 +945,7 @@ def build(style, units=None):
         for unit, (kind, tr, dc) in UNIT_KINDS.items():
             out[f"{fac}-{unit}-48x48"] = unit_token(kind, col, units, tr, dc)
         out[f"{fac}-plane-black-30px"] = plane_sprite(col)
+        out[f"{fac}-dug-in-infantry-48x48"] = unit_token("infantry", col, units, dug_in=True)
     for direction in TAB_DIRECTIONS:
         out[f"{direction}-tab-white"] = down(tab(direction, (236, 236, 236)), (72, 72))
         out[f"{direction}-tab-capital"] = down(tab(direction, (150, 36, 36)), (72, 72))
@@ -942,6 +954,7 @@ def build(style, units=None):
     out["YellowHexagonOutline_72x72"] = down(outline((255, 244, 120), 2.6), (72, 72))
     out["grey-infantry-48x48"] = unit_token("infantry", GREY, units)
     out["grey-transport-infantry-48x48"] = unit_token("infantry", GREY, units, transport=True)
+    out["grey-dug-in-infantry-48x48"] = unit_token("infantry", GREY, units, dug_in=True)
     out["health-ring-sheet"] = health_ring_sheet()
     for name, (symbol, col) in TREATY_BADGES.items():
         out[name] = treaty_badge(symbol, col)

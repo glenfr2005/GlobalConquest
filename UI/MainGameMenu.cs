@@ -357,6 +357,7 @@ public class MainGameMenu
 
         };
 
+        FormKit.ThemeDialog(dialog);   // visual only
         dialog.ShowModal(mainGameScreen.grid.Desktop);
     }
 
@@ -401,6 +402,7 @@ public class MainGameMenu
 
         };
 
+        FormKit.ThemeDialog(dialog);   // visual only
         dialog.ShowModal(mainGameScreen.grid.Desktop);
     }
 

@@ -117,12 +117,10 @@ public class Textures
         Texture2D greyInfantry = game.Content.Load<Texture2D>("grey-infantry-48x48");
         units["grey-infantry"] = greyInfantry;
 
-        // TODO: create new icon for dug-in infantry
-        units["magenta-dug-in-infantry"] = magentaInfantry;
-        units["amber-dug-in-infantry"] = amberInfantry;
-        units["ocher-dug-in-infantry"] = ocherInfantry;
-        units["cyan-dug-in-infantry"] = cyanInfantry;
-        units["grey-dug-in-infantry"] = greyInfantry;
+        // Visual only: dug-in infantry has its own token (a sandbag wall), replacing the TODO
+        // that reused the plain infantry picture.
+        foreach (string c in new[] { "magenta", "amber", "ocher", "cyan", "grey" })
+            units[c + "-dug-in-infantry"] = game.Content.Load<Texture2D>(c + "-dug-in-infantry-48x48");
 
         Texture2D magentaComcen = game.Content.Load<Texture2D>("magenta-comcen-48x48");
         units["magenta-comcen"] = magentaComcen;
