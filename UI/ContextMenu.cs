@@ -977,6 +977,9 @@ public class ContextMenu
         menuContainer.Border = new SolidBrush(Theme.LineStrong);
         menuContainer.BorderThickness = new Thickness(1);
         menuContainer.MinWidth = 170;
+        // only as big as its contents (the box stretched to fill the map once it had a background)
+        menuContainer.HorizontalAlignment = HorizontalAlignment.Left;
+        menuContainer.VerticalAlignment = VerticalAlignment.Top;
         verticalMenu.Border = null;
         verticalMenu.BorderThickness = new Thickness(0);
         verticalMenu.Padding = new Thickness(2, 2, 2, 4);
