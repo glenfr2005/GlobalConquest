@@ -249,6 +249,9 @@ public class Textures
         textures["team-mates"] = game.Content.Load<Texture2D>("treaty-team-mates");
         // Visual only: hourglass badge beside a plane that has flown and is grounded.
         textures["plane-grounded"] = game.Content.Load<Texture2D>("plane-grounded");
+        // Visual only: hit burst for combat on the map, and a white hex outline for path ends.
+        textures["fx-burst"] = game.Content.Load<Texture2D>("fx-burst");
+        textures["hex-outline-white"] = game.Content.Load<Texture2D>("hex-outline-white");
         textures[RESOURCE_MINERAL_DEPOSITS] =  game.Content.Load<Texture2D>("gold-mining-cart");
         textures[RESOURCE_FUEL] =  game.Content.Load<Texture2D>("oil");
 

@@ -302,7 +302,7 @@ class HexMapEngineAdapter
     }
 
     // Visual only: draws plane mission flights and their result labels over the map.
-    public void drawPlaneMissionFx(PlaneMissionFx fx)
+    public void drawPlaneMissionFx(PlaneMissionFx fx, CombatFx? combatFx = null)
     {
         if (fx == null || coSpriteBatch == null || coHexTileMap == null)
             return;
@@ -317,6 +317,13 @@ class HexMapEngineAdapter
                     return new Vector2(p.X + 34 - current.X, p.Y + 33 - current.Y);
                 },
                 clip, loadedTextures.units, loadedTextures.textures);
+        combatFx?.Draw(coSpriteBatch,
+                (row, column) =>
+                {
+                    Vector2 p = ConvertHexToPixels(new Vector2(column, row));
+                    return new Vector2(p.X + 34 - current.X, p.Y + 33 - current.Y);
+                },
+                clip, loadedTextures.textures);
     }
 
     private Player identifySelf()

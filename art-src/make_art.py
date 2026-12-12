@@ -48,7 +48,8 @@ NEW_ASSETS = ({"health-ring-sheet"}
                  for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
               | {f"{d}-dock-{v}" for d in ("north", "south", "northEast", "northWest", "southEast", "southWest")
                  for v in ("white", "capital", "amber", "cyan", "magenta", "ocher")}
-              | {"treaty-war", "treaty-cease-fire", "treaty-alliance", "treaty-team-mates", "plane-grounded"})
+              | {"treaty-war", "treaty-cease-fire", "treaty-alliance", "treaty-team-mates", "plane-grounded",
+                 "fx-burst", "hex-outline-white"})
 
 
 def ring_box(r):
@@ -805,6 +806,93 @@ def plane_grounded_badge():
     return down(img, (16, 16))
 
 
+def _outlined(draw_fn, w, h, ink_px=1.0, shadow=True):
+    """Draw a symbol on its own layer, then add an ink outline and a soft drop shadow."""
+    img, _ = _canvas(w, h)
+    sym = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    draw_fn(ImageDraw.Draw(sym))
+    grown = sym.split()[3].filter(ImageFilter.MaxFilter(2 * int(ink_px * SS) + 1))
+    if shadow:
+        sh = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        sh.putalpha(grown.point(lambda v: v * 120 // 255))
+        sh = sh.filter(ImageFilter.GaussianBlur(0.9 * SS))
+        img.alpha_composite(sh, (int(0.6 * SS), int(1.2 * SS)))
+    ink = Image.new("RGBA", img.size, INK + (0,))
+    ink.putalpha(grown)
+    img = Image.alpha_composite(img, ink)
+    img = Image.alpha_composite(img, sym)
+    return down(img, (w, h))
+
+
+def resource_oil():
+    """Oil (fuel): a derrick, as in the original icon, drawn bold for the painted map."""
+    steel, steel_hi, dark = (92, 98, 110), (150, 158, 172), (40, 42, 48)
+
+    def draw(d):
+        # tower legs and cross braces
+        d.polygon(P((9, 26), (13.2, 5), (16.8, 5), (21, 26), (18.6, 26), (15.6, 8), (14.4, 8), (11.4, 26)), fill=steel)
+        for y0, y1 in ((9, 14), (14, 19.5), (19.5, 25)):
+            l0 = 13.2 - (y0 - 5) * 0.2
+            r0 = 16.8 + (y0 - 5) * 0.2
+            l1 = 13.2 - (y1 - 5) * 0.2
+            r1 = 16.8 + (y1 - 5) * 0.2
+            d.line(P((l0 + 0.8, y0), (r1 - 0.8, y1)), fill=steel_hi, width=int(1.0 * SS))
+            d.line(P((r0 - 0.8, y0), (l1 + 0.8, y1)), fill=steel_hi, width=int(1.0 * SS))
+        d.rectangle(P((12.4, 3.4), (17.6, 5.4)), fill=steel_hi)
+        # base slab
+        d.rounded_rectangle(P((6.5, 25.5), (23.5, 28)), radius=0.8 * SS, fill=dark)
+        # an oil drop at the foot
+        d.ellipse(P((20.8, 17.6), (26.4, 23.2)), fill=(22, 22, 26))
+        d.polygon(P((21.1, 19.4), (23.6, 13.6), (26.1, 19.4)), fill=(22, 22, 26))
+        d.ellipse(P((22.0, 18.6), (23.4, 20.2)), fill=(170, 180, 200))
+    return _outlined(draw, 30, 30)
+
+
+def resource_gold():
+    """Minerals: a mine cart heaped with gold, as in the original icon, drawn bold."""
+    cart, cart_hi, gold, gold_hi = (120, 84, 54), (168, 122, 80), (240, 190, 40), (255, 238, 140)
+
+    def draw(d):
+        # gold heap above the cart
+        d.ellipse(P((5.5, 8.5), (24.5, 19)), fill=gold)
+        for cx, cy, r in ((10, 12, 2.3), (15, 10.2, 2.6), (20, 12.4, 2.2), (13, 14.5, 1.8), (18, 15, 1.8)):
+            d.ellipse(P((cx - r, cy - r), (cx + r, cy + r)), fill=gold_hi if cy < 12 else gold)
+        # cart body
+        d.polygon(P((4.5, 14.5), (25.5, 14.5), (23, 23.5), (7, 23.5)), fill=cart)
+        d.rectangle(P((4.5, 14.5), (25.5, 16.6)), fill=cart_hi)
+        d.line(P((11, 16.6), (11.6, 23.4)), fill=cart_hi, width=int(0.9 * SS))
+        d.line(P((19, 16.6), (18.4, 23.4)), fill=cart_hi, width=int(0.9 * SS))
+        # wheels and rail
+        d.rectangle(P((3, 26.6), (27, 27.6)), fill=(70, 72, 80))
+        for cx in (10, 20):
+            d.ellipse(P((cx - 2.6, 22.3), (cx + 2.6, 27.5)), fill=(58, 60, 68))
+            d.ellipse(P((cx - 1.0, 23.9), (cx + 1.0, 25.9)), fill=(150, 156, 168))
+        # sparkles
+        for cx, cy in ((8, 6), (23, 5.5)):
+            d.polygon(P((cx, cy - 2.2), (cx + 0.6, cy - 0.6), (cx + 2.2, cy), (cx + 0.6, cy + 0.6),
+                        (cx, cy + 2.2), (cx - 0.6, cy + 0.6), (cx - 2.2, cy), (cx - 0.6, cy - 0.6)), fill=gold_hi)
+    return _outlined(draw, 30, 30)
+
+
+def fx_burst():
+    """White hit burst (tinted by the game): a soft glow with a spiky star on top."""
+    img, d = _canvas(64, 64)
+    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse(P((10, 10), (54, 54)), fill=(255, 255, 255, 150))
+    glow = glow.filter(ImageFilter.GaussianBlur(5 * SS))
+    img = Image.alpha_composite(img, glow)
+    d = ImageDraw.Draw(img)
+    pts = []
+    rng = random.Random(7)
+    for i in range(24):
+        a = math.radians(i * 15)
+        r = (27 if i % 2 == 0 else 11) * (0.85 + 0.25 * rng.random() if i % 2 == 0 else 1)
+        pts.append((32 + r * math.cos(a), 32 + r * math.sin(a)))
+    d.polygon(P(*pts), fill=(255, 255, 255, 235))
+    d.ellipse(P((22, 22), (42, 42)), fill=(255, 255, 255, 255))
+    return down(img, (64, 64))
+
+
 # ----------------------------------------------------------------------------- build
 
 UNIT_KINDS = {
@@ -858,6 +946,10 @@ def build(style, units=None):
     for name, (symbol, col) in TREATY_BADGES.items():
         out[name] = treaty_badge(symbol, col)
     out["plane-grounded"] = plane_grounded_badge()
+    out["oil"] = resource_oil()
+    out["gold-mining-cart"] = resource_gold()
+    out["fx-burst"] = fx_burst()
+    out["hex-outline-white"] = down(outline((255, 255, 255), 2.6), (72, 72))
     return out
 
 

@@ -38,6 +38,8 @@ public class GlobalConquestGame : Game
     HexMapEngineAdapter hexMapEngineAdapter;
     // Visual only: plane mission flight, warnings and result labels (see PlaneMissionFx.cs).
     public PlaneMissionFx PlaneMissionFx { get; } = new PlaneMissionFx();
+    // Visual only: hit bursts and floating strength numbers (see CombatFx.cs).
+    public CombatFx CombatFx { get; } = new CombatFx();
     HexMapEngineAdapter miniMapHexMapEngineAdapter;
     Texture2D viewPortBox;
     Texture2D drawPixel;
@@ -157,6 +159,7 @@ public class GlobalConquestGame : Game
         gameEvent.Turn = Client.GameState.CurrentTurn;
         gameEvent.Round = Client.GameState.CurrentRound;
         PlaneMissionFx.OnGameEvent(gameEvent, identifySelf()?.FactionColor);   // visual only
+        CombatFx.OnGameEvent(gameEvent, Client.GameState);                       // visual only
         gameEvent.handleGamePlayEvent(this);
     }
 
@@ -520,7 +523,7 @@ public class GlobalConquestGame : Game
             int maxPixelsX = (int)this.MainGameScreen.MapPanel.Width - 72;
             int maxPixelsY = (int)this.MainGameScreen.MapPanel.Height - 72;
             hexMapEngineAdapter?.Process_DrawEvent(gameTime, maxPixelsX, maxPixelsY);
-            hexMapEngineAdapter?.drawPlaneMissionFx(PlaneMissionFx);   // visual only
+            hexMapEngineAdapter?.drawPlaneMissionFx(PlaneMissionFx, CombatFx);   // visual only
             drawForContextMenuModes();
             if (lastSelectedUnit != null)
             {
@@ -922,14 +925,81 @@ public class GlobalConquestGame : Game
         //Globals.Log("DrawPathForUnit(): unit " + unit.UnitType + " at " + unit.X + "," + unit.Y);
         if (unit != null)
         {
+            // Visual only: the path is dotted in the unit's team colour, with an arrowhead and a
+            // ring on the last hex. The selected unit's path is full strength, others fainter.
+            Color pathColor = pathColorFor(unit.Color);
+            if (lastSelectedUnit == null || lastSelectedUnit.Id == null || !lastSelectedUnit.Id.Equals(unit.Id))
+                pathColor *= 0.6f;
             Vector2 startHex = new Vector2(unit.X, unit.Y);
             for (int i = 0; i < unit.ActionQueue.Count; i++)
             {
                 Vector2 endHex = new Vector2(unit.ActionQueue[i].TargetX, unit.ActionQueue[i].TargetY);
-                DrawLine(startHex, endHex, color);
+                DrawLine(startHex, endHex, pathColor);
                 startHex = endHex;
             }
+            if (unit.ActionQueue.Count > 0)
+                drawPathEnd(startHex, pathColor);
         }
+    }
+
+    // ------------------------------------------------------------------ visual only: path drawing
+    private static Color pathColorFor(string color)
+    {
+        switch (color)
+        {
+            case AMBER: return Theme.Amber;
+            case OCHER: return Theme.Ocher;
+            case MAGENTA: return Theme.Magenta;
+            case CYAN: return Theme.Cyan;
+            default: return Color.White;
+        }
+    }
+
+    private const float PATH_LAYER = 0.3f;   // above units and planes, below the effects
+
+    // Round-ish dots with a dark edge, so the line reads on any terrain.
+    private void drawDottedLine(Vector2 from, Vector2 to, Color color, float spacing = 9f)
+    {
+        Vector2 d = to - from;
+        float length = d.Length();
+        if (length < 1f)
+            return;
+        Vector2 step = d / length;
+        bool darkColor = color.R + color.G + color.B < 200;
+        Color edge = darkColor ? new Color(220, 224, 230) * 0.7f : new Color(12, 14, 18) * 0.85f;
+        float offset = (float)((DateTime.Now.TimeOfDay.TotalSeconds * 14.0) % spacing);   // a gentle crawl toward the end
+        for (float s = offset; s < length; s += spacing)
+        {
+            Vector2 p = from + step * s;
+            Globals.spriteBatch.Draw(drawPixel, new Rectangle((int)p.X - 3, (int)p.Y - 2, 6, 4), null, edge, 0f, Vector2.Zero, SpriteEffects.None, PATH_LAYER + 0.001f);
+            Globals.spriteBatch.Draw(drawPixel, new Rectangle((int)p.X - 2, (int)p.Y - 3, 4, 6), null, edge, 0f, Vector2.Zero, SpriteEffects.None, PATH_LAYER + 0.001f);
+            Globals.spriteBatch.Draw(drawPixel, new Rectangle((int)p.X - 2, (int)p.Y - 1, 4, 2), null, color, 0f, Vector2.Zero, SpriteEffects.None, PATH_LAYER);
+            Globals.spriteBatch.Draw(drawPixel, new Rectangle((int)p.X - 1, (int)p.Y - 2, 2, 4), null, color, 0f, Vector2.Zero, SpriteEffects.None, PATH_LAYER);
+        }
+    }
+
+    private void drawArrowHead(Vector2 tip, Vector2 direction, Color color)
+    {
+        if (direction.LengthSquared() < 0.01f)
+            return;
+        direction.Normalize();
+        float angle = (float)Math.Atan2(direction.Y, direction.X);
+        foreach (float side in new[] { 2.5f, -2.5f })
+        {
+            float a = angle + side;
+            Globals.spriteBatch.Draw(drawPixel, tip, null, new Color(12, 14, 18) * 0.85f, a, new Vector2(0, 0.5f), new Vector2(12, 5), SpriteEffects.None, PATH_LAYER + 0.001f);
+            Globals.spriteBatch.Draw(drawPixel, tip, null, color, a, new Vector2(0, 0.5f), new Vector2(11, 3), SpriteEffects.None, PATH_LAYER);
+        }
+    }
+
+    private void drawPathEnd(Vector2 hex, Color color)
+    {
+        Vector2 center = hexMapEngineAdapter.ConvertHexCenterToVisiblePixel(new Vector2(hex.X, hex.Y));
+        if (center.X < 0 || center.Y < 0)
+            return;
+        var textures = GetTextures();
+        if (textures.ContainsKey("hex-outline-white"))
+            Globals.spriteBatch.Draw(textures["hex-outline-white"], new Vector2(center.X - 36, center.Y - 36), null, color * 0.9f, 0f, Vector2.Zero, 1f, SpriteEffects.None, PATH_LAYER + 0.002f);
     }
 
     private void DrawLine(Vector2 hexPixelOrigin)
@@ -938,22 +1008,14 @@ public class GlobalConquestGame : Game
     }
     private void DrawLine(Vector2 hexPixelOrigin, Color color)
     {
-        Point startPoint = new Point((int)hexPixelOrigin.X, (int)hexPixelOrigin.Y);
-        Point resultingPoint = GameControl.currentMouseState.Position - startPoint;
-        Vector2 direction = new Vector2(resultingPoint.X, resultingPoint.Y);
-        float distance = direction.Length();
-        float angle = (float)Math.Atan2(direction.Y, direction.X);
-        Globals.spriteBatch.Draw(
-            drawPixel,
-            new Vector2(startPoint.X, startPoint.Y),
-            null,
-            color, // Color of the line
-            angle,
-            Vector2.Zero, // Origin for rotation (top-left of the 1x1 pixel)
-            new Vector2(distance, 1), // Scale: x-axis for length, y-axis for thickness
-            SpriteEffects.None,
-            0f
-        );
+        // Visual only: the line from a unit to the pointer (move, pursue, target modes) is dotted
+        // with an arrowhead; its colour still carries the same meaning as before.
+        if (color == Color.Red)
+            color = Theme.Accent;
+        Vector2 start = new Vector2((int)hexPixelOrigin.X, (int)hexPixelOrigin.Y);
+        Vector2 mouse = new Vector2(GameControl.currentMouseState.Position.X, GameControl.currentMouseState.Position.Y);
+        drawDottedLine(start, mouse, color);
+        drawArrowHead(mouse, mouse - start, color);
     }
 
 
@@ -969,28 +1031,14 @@ public class GlobalConquestGame : Game
         if (startPixelVector.X < 0 || startPixelVector.Y < 0)
             return;
         Vector2 endPixelVector = hexMapEngineAdapter.ConvertHexCenterToVisiblePixel(new Vector2(hexEnd.X, hexEnd.Y));
-        Point startPoint = new Point((int)startPixelVector.X, (int)startPixelVector.Y);
-        Point endPoint = new Point((int)endPixelVector.X, (int)endPixelVector.Y);
-        float distance = (float)Math.Sqrt(Math.Pow(startPoint.X - endPoint.X, 2) + Math.Pow(startPoint.Y - endPoint.Y, 2));
-        double angleInRadians = Math.Atan2(endPoint.Y - startPoint.Y, endPoint.X - startPoint.X);
-        double angleInDegrees = angleInRadians * (180 / Math.PI);
-        // Normalize angle to be within 0-360 degrees
-        if (angleInDegrees < 0)
+        // Visual only: dotted segment with an arrowhead just short of the next hex centre.
+        drawDottedLine(startPixelVector, endPixelVector, color);
+        Vector2 dir = endPixelVector - startPixelVector;
+        if (dir.Length() > 20f)
         {
-            angleInDegrees += 360;
+            Vector2 unitDir = dir / dir.Length();
+            drawArrowHead(endPixelVector - unitDir * 8f, dir, color);
         }
-        float angle = (float)angleInRadians;
-        Globals.spriteBatch.Draw(
-            drawPixel,
-            new Vector2(startPoint.X, startPoint.Y),
-            null,
-            color, // Color of the line
-            angle,
-            Vector2.Zero, // Origin for rotation (top-left of the 1x1 pixel)
-            new Vector2(distance, 1), // Scale: x-axis for length, y-axis for thickness
-            SpriteEffects.None,
-            0f
-        );
     }
 
     public void SendActionToServer(PlayerAction action)

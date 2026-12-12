@@ -44,7 +44,7 @@ public class DetailsPanelView
     }
 
     // Visual only: readable names for the unit type ids.
-    private static string unitTypeDisplayName(string unitType)
+    internal static string unitTypeDisplayName(string unitType)
     {
         switch (unitType)
         {
